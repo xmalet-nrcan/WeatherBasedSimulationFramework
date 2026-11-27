@@ -1,0 +1,906 @@
+wbsModels
+|   AllModels.sln
+|   CMakeLists.txt
+|   
++---ActiaInterrupta
+|       ActiaInterrupta.cpp
+|       ActiaInterrupta.h
+|       ActiaInterrupta.sln
+|       ActiaInterrupta.vcxproj
+|       ActiaInterrupta.vcxproj.filters
+|       ActiaInterruptaEquations.cpp
+|       ActiaInterruptaEquations.h
+|       ActiaInterruptaModel.cpp
+|       ActiaInterruptaModel.h
+|       CMakeLists.txt
+|       
++---ActiaInterrupta_OBL_SBW
+|       ActiaInterrupta_OBL_SBW.cpp
+|       ActiaInterrupta_OBL_SBW.h
+|       ActiaInterrupta_OBL_SBW.sln
+|       ActiaInterrupta_OBL_SBW.vcxproj
+|       ActiaInterrupta_OBL_SBW.vcxproj.filters
+|       ActiaInterrupta_OBL_SBW_Model.cpp
+|       ActiaInterrupta_OBL_SBW_Model.h
+|       CMakeLists.txt
+|       
++---Agriculture
+|       CMakeLists.txt
+|       Insect Development Database II.cpp
+|       Insect Development Database II.h
+|       Insect Development Database II.vcxproj
+|       Insect Development Database III.cpp
+|       Insect Development Database III.h
+|       Insect Development Database III.vcxproj
+|       MagareyInfection.cpp
+|       MagareyInfection.h
+|       MagareyInfection.vcxproj
+|       
++---AllenWave
+|       AllenWave.sln
+|       AllenWave.vcxproj
+|       AllenWave.vcxproj.user
+|       AllenWaveModel.cpp
+|       AllenWaveModel.h
+|       CMakeLists.txt
+|       HourlyGenerator.vcxproj
+|       HourlyGeneratorModel.cpp
+|       HourlyGeneratorModel.h
+|       
++---AprocerosLeucopoda
+|       ALeucopoda.cpp
+|       ALeucopoda.h
+|       ALeucopodaEquations.cpp
+|       ALeucopodaEquations.h
+|       ALeucopodaModel.cpp
+|       ALeucopodaModel.h
+|       CMakeLists.txt
+|       Leucopoda.sln
+|       Leucopoda.vcxproj
+|       Leucopoda.vcxproj.filters
+|       Leucopoda.vcxproj.user
+|       
++---Bagworm
+|   |   Bagworm.cpp
+|   |   Bagworm.h
+|   |   BagwormModel.cpp
+|   |   BagwormModel.h
+|   |   BagwormModel.rc
+|   |   BagwormModel.sln
+|   |   BagwormModel.vcxproj
+|   |   CMakeLists.txt
+|   |   resource.h
+|   |   
+|   \---Doc
+|           Bagworm egg manuscript 2012-02-15.doc
+|           Fitness.doc
+|           
++---Biophysical site indices (Ecoloap)
+|       Biophysical Site Indices (Ecoloap).cpp
+|       Biophysical Site Indices (Ecoloap).h
+|       Biophysical Site Indices (Ecoloap).sln
+|       Biophysical Site Indices (Ecoloap).vcxproj
+|       Biophysical Site Indices (Ecoloap).vcxproj.user
+|       CMakeLists.txt
+|       
++---BlueStain
+|       BlueStain.sln
+|       BlueStain.vcxproj
+|       BlueStain.vcxproj.filters
+|       BlueStain.vcxproj.user
+|       BlueStainIndexModel.cpp
+|       BlueStainIndexModel.h
+|       BlueStainVariables.cpp
+|       BlueStainVariables.h
+|       BlueStainVariables.vcxproj
+|       BlueStainVariables.vcxproj.user
+|       BlueStainVariablesModel.cpp
+|       BlueStainVariablesModel.h
+|       CMakeLists.txt
+|       KNearestNeighbor.cpp
+|       KNearestNeighbor.h
+|       
++---BudBurst
+|       BudBurst.cpp
+|       BudBurst.h
+|       BudBurst.sln
+|       BudBurst.vcxproj
+|       BudBurst.vcxproj.filters
+|       BudBurst.vcxproj.user
+|       BudBurstCharrier.cpp
+|       BudBurstCharrier.h
+|       BudBurstSaint-Amant.filters
+|       BudBurstSaint-Amant.vcxproj
+|       BudBurstSaint-Amant.vcxproj.user
+|       BudBurstSaintAmant.cpp
+|       BudBurstSaintAmant.h
+|       BudBurstSBW.vcxproj
+|       BudBurstSBW.vcxproj.filters
+|       BudBurstSBW.vcxproj.user
+|       BudBurstSBWHost.cpp
+|       BudBurstSBWHost.h
+|       BudBurstSBWHostModel.cpp
+|       BudBurstSBWHostModel.h
+|       BudBurstUlmus.cpp
+|       BudBurstUlmus.h
+|       BudBurstUlmus.vcxproj
+|       BudBurstUlmus.vcxproj.filters
+|       BudBurstUlmus.vcxproj.user
+|       CMakeLists.txt
+|       PHENO_eqs.cpp
+|       PHENO_eqs.h
+|       ShootDevelopmentIndex.cpp
+|       ShootDevelopmentIndex.filters
+|       ShootDevelopmentIndex.h
+|       ShootDevelopmentIndex.vcxproj
+|       ShootDevelopmentIndex.vcxproj.user
+|       
++---Cankerworms
+|       Cankerworms.sln
+|       CMakeLists.txt
+|       FallCankerwormsModel.cpp
+|       FallCankerwormsModel.h
+|       FallCankerwormsModels.vcxproj
+|       FallCankerwormsModels.vcxproj.user
+|       SpringCankerwormsModel.cpp
+|       SpringCankerwormsModel.h
+|       SpringCankerwormsModels.vcxproj
+|       SpringCankerwormsModels.vcxproj.user
+|       
++---ClimateMoistureIndex
+|       CMakeLists.txt
+|       CMIModel.cpp
+|       CMIModel.h
+|       CMIModel.sln
+|       CMIModel.vcxproj
+|       CMIModel.vcxproj.filters
+|       CMIModel.vcxproj.user
+|       
++---Climatic
+|   |   ASCE-ET2005.vcxproj
+|   |   ASCE-ET2005.vcxproj.user
+|   |   ASCE-ETc.vcxproj
+|   |   ASCE-ETc.vcxproj.user
+|   |   ASCE-ETsz.cpp
+|   |   ASCE-ETsz.h
+|   |   CaroleCoursolle.cpp
+|   |   CaroleCoursolle.h
+|   |   CaroleCoursolle.vcxproj
+|   |   CaroleCoursolle.vcxproj.user
+|   |   CCBioModel.cpp
+|   |   CCBioModel.h
+|   |   CCBioModel.vcxproj
+|   |   CCBioModel.vcxproj.user
+|   |   ChillingDegreeDay.vcxproj
+|   |   ChillingDegreeDay.vcxproj.user
+|   |   ChillingDegreeDayModel.cpp
+|   |   ChillingDegreeDayModel.h
+|   |   Climatic.cpp
+|   |   Climatic.h
+|   |   Climatic.sln
+|   |   ClimaticFromTPOnly.cpp
+|   |   ClimaticFromTPOnly.h
+|   |   ClimaticFromTPOnly.vcxproj
+|   |   ClimaticFromTPOnly.vcxproj.user
+|   |   ClimaticFull.vcxproj
+|   |   ClimaticFull.vcxproj.filters
+|   |   ClimaticFull.vcxproj.user
+|   |   ClimaticMoistureDeficit.cpp
+|   |   ClimaticMoistureDeficit.h
+|   |   ClimaticMoistureDeficit.vcxproj
+|   |   ClimaticMoistureDeficit.vcxproj.user
+|   |   ClimaticQc.cpp
+|   |   ClimaticQc.h
+|   |   ClimaticQc.vcxproj
+|   |   ClimaticQc.vcxproj.filters
+|   |   ClimaticQc.vcxproj.user
+|   |   ClimaticWind.cpp
+|   |   ClimaticWind.h
+|   |   ClimaticWind.vcxproj
+|   |   ClimaticWind.vcxproj.user
+|   |   CMakeLists.txt
+|   |   CornHeatUnits.vcxproj
+|   |   CornHeatUnits.vcxproj.user
+|   |   CornHeatUnitsModel.cpp
+|   |   CornHeatUnitsModel.h
+|   |   Daily vs Hourly.cpp
+|   |   Daily vs Hourly.h
+|   |   Daily vs Hourly.vcxproj
+|   |   Daily vs Hourly.vcxproj.user
+|   |   Daily vs Normals model.cpp
+|   |   Daily vs Normals model.h
+|   |   Daily vs Normals.vcxproj
+|   |   Daily vs Normals.vcxproj.user
+|   |   DegreeDay.vcxproj
+|   |   DegreeDay.vcxproj.user
+|   |   DegreeDaysModel.cpp
+|   |   DegreeDaysModel.h
+|   |   DegreeHour.vcxproj
+|   |   DegreeHoursModel.cpp
+|   |   DegreeHoursModel.h
+|   |   DewPeriod.cpp
+|   |   DewPeriod.h
+|   |   DewPeriod.vcxproj
+|   |   DewPeriod.vcxproj.user
+|   |   ETcModel.cpp
+|   |   ETcModel.h
+|   |   Evapotranspiration.vcxproj
+|   |   Evapotranspiration.vcxproj.user
+|   |   EvapotranspirationModel.cpp
+|   |   EvapotranspirationModel.h
+|   |   GrowingSeason.vcxproj
+|   |   GrowingSeason.vcxproj.filters
+|   |   GrowingSeason.vcxproj.user
+|   |   GrowingSeasonModel.cpp
+|   |   GrowingSeasonModel.h
+|   |   LAI.cpp
+|   |   LAI.h
+|   |   LAI.vcxproj
+|   |   LAI.vcxproj.user
+|   |   LAIModel.cpp
+|   |   LAIModel.h
+|   |   PET(ASCE).vcxproj.filters
+|   |   PET(ASCE).vcxproj.user
+|   |   ReverseDegreeDay.cpp
+|   |   ReverseDegreeDay.h
+|   |   ReverseDegreeDay.vcxproj
+|   |   ReverseDegreeDay.vcxproj.user
+|   |   SnowMelt.cpp
+|   |   SnowMelt.h
+|   |   SnowMelt.vcxproj
+|   |   SnowMelt.vcxproj.user
+|   |   SoilTemperatrue.vcxproj
+|   |   SoilTemperatrue.vcxproj.user
+|   |   SoilTemperature.cpp
+|   |   SoilTemperature.h
+|   |   SpringFrostModel.cpp
+|   |   SpringFrostModel.h
+|   |   SpringFrostModel.vcxproj
+|   |   SpringFrostModel.vcxproj.user
+|   |   TminTairTmax.cpp
+|   |   TminTairTmax.h
+|   |   TminTairTmax.vcxproj
+|   |   VaporPressureDeficit.cpp
+|   |   VaporPressureDeficit.h
+|   |   VaporPressureDeficit.vcxproj
+|   |   VaporPressureDeficit.vcxproj.filters
+|   |   VaporPressureDeficit.vcxproj.user
+|   |   VHR_to_Landsat.cpp
+|   |   VHR_to_Landsat.h
+|   |   VHR_to_Landsat.vcxproj
+|   |   WetnessDuration.cpp
+|   |   WetnessDuration.h
+|   |   WetnessDuration.vcxproj
+|   |   WetnessDuration.vcxproj.user
+|   |   WinterModel.vcxproj.user
+|   |   WinterThawModel.cpp
+|   |   WinterThawModel.h
+|   |   WinterThawModel.vcxproj
+|   |   WinterThawModel.vcxproj.user
+|   |   WorldClimVar.vcxproj
+|   |   WorldClimVar.vcxproj.user
+|   |   WorldClimVars.cpp
+|   |   WorldClimVars.h
+|   |   
+|   \---UnitTest
+|           pch.cpp
+|           pch.h
+|           UnitTest.vcxproj
+|           UnitTest.vcxproj.user
+|           UnitTestGrowingSeason.cpp
+|           UnitTestModels.sln
+|           UnitTestModels.vcxproj.filters
+|           UnitTestModels.vcxproj.user
+|           
++---Climdex
+|       Climdex.sln
+|       Climdex.vcxproj
+|       ClimdexModel.cpp
+|       ClimdexModel.h
+|       ClimdexVariables.cpp
+|       ClimdexVariables.h
+|       CMakeLists.txt
+|       
++---CreateBioSIMDatabase
+|       CreateBioSIMNormals.mdl
+|       MakeBioSIMNormalsModel.cpp
+|       MakeBioSIMNormalsModel.h
+|       MakeBioSIMNormalsModel.sln
+|       MakeBioSIMNormalsModel.vcxproj
+|       
++---EmeraldAshBorer
+|       CMakeLists.txt
+|       EABIndividual.cpp
+|       EABIndividual.h
+|       EABIndividual.vcxproj
+|       EABIndividual.vcxproj.filters
+|       EABIndividual.vcxproj.user
+|       EABIndividualEquations.cpp
+|       EABIndividualEquations.h
+|       EABIndividualModel.cpp
+|       EABIndividualModel.h
+|       EmeraldAshBorer.cpp
+|       EmeraldAshBorer.h
+|       EmeraldAshBorer.sln
+|       EmeraldAshBorer.vcxproj
+|       EmeraldAshBorer.vcxproj.user
+|       EmeraldAshBorerColdHardiness.cpp
+|       EmeraldAshBorerColdHardiness.h
+|       EmeraldAshBorerColdHardiness.vcxproj
+|       EmeraldAshBorerColdHardiness.vcxproj.user
+|       TreeMicroClimate.cpp
+|       TreeMicroClimate.h
+|       
++---Entomophaga_maimaiga
+|       DDEVF.cpp
+|       DDEVF.h
+|       eco-climate.cpp
+|       eco-climate.h
+|       EntomophagaMaimaiga.sln
+|       EntomophagaMaimaiga.vcxproj
+|       EntomophagaMaimaiga.vcxproj.user
+|       EntomophagaMaimaigaModel.cpp
+|       EntomophagaMaimaigaModel.h
+|       Inputs.cpp
+|       Inputs.h
+|       ODE_Solver.cpp
+|       ODE_Solver.h
+|       random_setup.h
+|       
++---EuropeanElmScale
+|       CMakeLists.txt
+|       EuropeanElmScale.sln
+|       EuropeanElmScaleModel.cpp
+|       EuropeanElmScaleModel.h
+|       EuropeanElmScaleModels.vcxproj
+|       EuropeanElmScaleModels.vcxproj.user
+|       
++---ForestTentCaterpillar
+|       CMakeLists.txt
+|       ForestTentCaterpillar.cpp
+|       ForestTentCaterpillar.h
+|       ForestTentCaterpillar.sln
+|       ForestTentCaterpillar.vcxproj
+|       ForestTentCaterpillar.vcxproj.filters
+|       ForestTentCaterpillar.vcxproj.user
+|       ForestTentCaterpillarEquations.cpp
+|       ForestTentCaterpillarEquations.h
+|       ForestTentCaterpillarModel.cpp
+|       ForestTentCaterpillarModel.h
+|       
++---FWI
+|       CMakeLists.txt
+|       DroughtCodeModel.cpp
+|       DroughtCodeModel.h
+|       DroughtCodeModel.vcxproj
+|       DroughtCodeModel.vcxproj.filters
+|       DroughtCodeModel.vcxproj.user
+|       FBP-Model.cpp
+|       FBP-Model.h
+|       FBP-Model.vcxproj
+|       FBP-Model.vcxproj.user
+|       FBP.cpp
+|       FBP.h
+|       FWI(new from wang2015).cpp
+|       FWI(new from wang2015).h
+|       FWI-Model.cpp
+|       FWI-Model.h
+|       FWI-Model.sln
+|       FWI-Model.vcxproj
+|       FWI-Model.vcxproj.filters
+|       FWI-Model.vcxproj.user
+|       FWI.cpp
+|       FWI.h
+|       SummerMoisture.cpp
+|       SummerMoisture.h
+|       SummerMoistureModel.cpp
+|       SummerMoistureModel.h
+|       SummerMoistureModel.vcxproj
+|       SummerMoistureModel.vcxproj.filters
+|       SummerMoistureModel.vcxproj.user
+|       
++---GypsyMoth
+|       CMakeLists.txt
+|       EggModel.cpp
+|       EggModel.h
+|       GrayModel.cpp
+|       GrayModel.h
+|       GrayModelold.cpp
+|       Gypsy Moth.rc
+|       GypsyMoth.cpp
+|       GypsyMoth.h
+|       GypsyMoth.sln
+|       GypsyMoth.vcxproj
+|       GypsyMothCommon.cpp
+|       GypsyMothCommon.h
+|       GypsyMothModel.cpp
+|       GypsyMothModel.h
+|       GypsyMothStab.cpp
+|       GypsyMothStab.h
+|       GypsyMothStab.vcxproj
+|       JohnsonModel.cpp
+|       JohnsonModel.h
+|       LyonsModel.cpp
+|       LyonsModel.h
+|       resource.h
+|       SaintAmantModel.cpp
+|       SaintAmantModel.h
+|       SawyerModel.cpp
+|       SawyerModel.h
+|       
++---GypsyMothEggHatch
+|       CMakeLists.txt
+|       DoubleSineNDD.cpp
+|       GypsyMothEggHatch.cpp
+|       GypsyMothEggHatch.h
+|       GypsyMothEggHatch.sln
+|       GypsyMothEggHatch.vcxproj
+|       GypsyMothEggHatch.vcxproj.filters
+|       GypsyMothEggHatchEquations.cpp
+|       GypsyMothEggHatchEquations.h
+|       GypsyMothEggHatchModel.cpp
+|       GypsyMothEggHatchModel.h
+|       
++---HemlockLooper
+|       CMakeLists.txt
+|       HemlockLooper.cpp
+|       HemlockLooper.h
+|       HemlockLooper.sln
+|       HemlockLooper.vcxproj
+|       HemlockLooper.vcxproj.filters
+|       HemlockLooper.vcxproj.user
+|       HemlockLooperEquations.cpp
+|       HemlockLooperEquations.h
+|       HemlockLooperModel.cpp
+|       HemlockLooperModel.h
+|       
++---HemlockLooperRemi
+|       CMakeLists.txt
+|       HemlockLooper.cpp
+|       HemlockLooper.h
+|       HemlockLooperRemi.sln
+|       HemlockLooperRemi.vcxproj
+|       HemlockLooperRemi.vcxproj.user
+|       
++---HemlockWoollyAdelgid
+|       CMakeLists.txt
+|       HemlockWoollyAdelgid.cpp
+|       HemlockWoollyAdelgid.h
+|       HemlockWoollyAdelgid.sln
+|       HemlockWoollyAdelgid.vcxproj
+|       HemlockWoollyAdelgid.vcxproj.user
+|       HWAPhenology.cpp
+|       HWAPhenology.h
+|       HWAPhenology.vcxproj
+|       HWAPhenology.vcxproj.user
+|       
++---IPSTypographus
+|       SBBColdTolerance.cpp
+|       SBBColdTolerance.h
+|       SBBDevelopment.cpp
+|       SBBDevelopment.h
+|       SBBEquations.cpp
+|       SBBEquations.h
+|       SBBModel.cpp
+|       SBBModel.h
+|       SpruceBarkBeetle.cpp
+|       SpruceBarkBeetle.h
+|       SpruceBarkBeetle.sln
+|       SpruceBarkBeetle.vcxproj
+|       SpruceBarkBeetle.vcxproj.filters
+|       SpruceBarkBeetle.vcxproj.user
+|       SpruceBarkBeetleLiterature.vcxproj
+|       SpruceBarkBeetleLiterature.vcxproj.user
+|       SpruceBarkBeetleLiteratureModel.cpp
+|       SpruceBarkBeetleLiteratureModel.h
+|       SpruceBarkBeetleOhrn.cpp
+|       SpruceBarkBeetleOhrn.h
+|       
++---IstochetaAldrichi
+|       IstochetaAldrichi.cpp
+|       IstochetaAldrichi.h
+|       IstochetaAldrichi.sln
+|       IstochetaAldrichi.vcxproj
+|       IstochetaAldrichi.vcxproj.filters
+|       IstochetaAldrichiEquations.cpp
+|       IstochetaAldrichiEquations.h
+|       IstochetaAldrichiModel.cpp
+|       IstochetaAldrichiModel.h
+|       
++---JackpineBudworm
+|       CMakeLists.txt
+|       JackpineBudworm.cpp
+|       JackpineBudworm.h
+|       JackpineBudworm.sln
+|       JackpineBudworm.vcxproj
+|       JackpineBudworm.vcxproj.filters
+|       
++---Laricobius spp
+|       Laricobius spp.vcxproj
+|       Laricobius spp.vcxproj.filters
+|       
++---LaricobiusNigrinus
+|       CMakeLists.txt
+|       LaricobiusNigrinus.cpp
+|       LaricobiusNigrinus.h
+|       LaricobiusNigrinus.sln
+|       LaricobiusNigrinus.vcxproj
+|       LaricobiusNigrinus.vcxproj.filters
+|       LaricobiusNigrinus.vcxproj.user
+|       LaricobiusNigrinusEquations.cpp
+|       LaricobiusNigrinusEquations.h
+|       LaricobiusNigrinusModel.cpp
+|       LaricobiusNigrinusModel.h
+|       
++---LaricobiusOsakensis
+|       CMakeLists.txt
+|       LaricobiusOsakensis.cpp
+|       LaricobiusOsakensis.h
+|       LaricobiusOsakensis.sln
+|       LaricobiusOsakensis.vcxproj
+|       LaricobiusOsakensis.vcxproj.filters
+|       LaricobiusOsakensis.vcxproj.user
+|       LaricobiusOsakensisEquations.cpp
+|       LaricobiusOsakensisEquations.h
+|       LaricobiusOsakensisModel.cpp
+|       LaricobiusOsakensisModel.h
+|       
++---Leucotaraxis spp
+|       CMakeLists.txt
+|       Leucotaraxis spp.sln
+|       Leucotaraxis spp.vcxproj
+|       Leucotaraxis spp.vcxproj.user
+|       LeucotaraxisModel.cpp
+|       LeucotaraxisModel.h
+|       
++---LeucotaraxisArgenticollis
+|       CMakeLists.txt
+|       LeucopisArgenticollis.vcxproj.filters
+|       LeucopisArgenticollis.vcxproj.user
+|       LeucotaraxisArgenticollis.cpp
+|       LeucotaraxisArgenticollis.h
+|       LeucotaraxisArgenticollis.sln
+|       LeucotaraxisArgenticollis.vcxproj
+|       LeucotaraxisArgenticollis.vcxproj.user
+|       LeucotaraxisArgenticollisEquations.cpp
+|       LeucotaraxisArgenticollisEquations.h
+|       LeucotaraxisArgenticollisModel.cpp
+|       LeucotaraxisArgenticollisModel.h
+|       _LeucotaraxisArgenticollisEquations.h
+|       
++---LeucotaraxisPiniperda
+|       CMakeLists.txt
+|       LeucopisPiniperda.vcxproj.filters
+|       LeucopisPiniperda.vcxproj.user
+|       LeucotaraxisPiniperda.cpp
+|       LeucotaraxisPiniperda.h
+|       LeucotaraxisPiniperda.sln
+|       LeucotaraxisPiniperda.vcxproj
+|       LeucotaraxisPiniperda.vcxproj.user
+|       LeucotaraxisPiniperdaEquations.cpp
+|       LeucotaraxisPiniperdaEquations.h
+|       LeucotaraxisPiniperdaModel.cpp
+|       LeucotaraxisPiniperdaModel.h
+|       
++---MeteorusTrachynotus
+|       CMakeLists.txt
+|       MeteorusTrachynotus.cpp
+|       MeteorusTrachynotus.h
+|       MeteorusTrachynotus.sln
+|       MeteorusTrachynotus.vcxproj
+|       MeteorusTrachynotus.vcxproj.filters
+|       MeteorusTrachynotus.vcxproj.user
+|       MeteorusTrachynotusEquations.cpp
+|       MeteorusTrachynotusEquations.h
+|       
++---MeteorusTrachynotus_OBL_SBW
+|       CMakeLists.txt
+|       MeteorusTrachynotus_OBL_SBW.cpp
+|       MeteorusTrachynotus_OBL_SBW.h
+|       MeteorusTrachynotus_OBL_SBW.sln
+|       MeteorusTrachynotus_OBL_SBW.vcxproj
+|       MeteorusTrachynotus_OBL_SBW.vcxproj.filters
+|       MeteorusTrachynotus_OBL_SBW_Model.cpp
+|       MeteorusTrachynotus_OBL_SBW_Model.h
+|       
++---MPB
+|   |   ClimaticMPB.cpp
+|   |   ClimaticMPB.h
+|   |   ClimaticMPB.vcxproj
+|   |   ClimaticMPB.vcxproj.filters
+|   |   ClimaticMPB.vcxproj.user
+|   |   CMakeLists.txt
+|   |   DevelopementVector.cpp
+|   |   DevelopementVector.h
+|   |   MPB.sln
+|   |   MPBColdTolerance.cpp
+|   |   MPBColdTolerance.h
+|   |   MPBDevRates.cpp
+|   |   MPBDevRates.h
+|   |   
+|   +---CTModel
+|   |       CMakeLists.txt
+|   |       MPB-CTModel.cpp
+|   |       MPB-CTModel.h
+|   |       MPB-CTModel.vcxproj
+|   |       MPB-CTModel.vcxproj.filters
+|   |       MPB-CTModel.vcxproj.user
+|   |       
+|   +---iModel
+|   |       CMakeLists.txt
+|   |       MountainPineBeetle.cpp
+|   |       MountainPineBeetle.h
+|   |       MPB-iModel.vcxproj
+|   |       MPB-iModel.vcxproj.filters
+|   |       MPB-iModel.vcxproj.user
+|   |       MPBiModel.cpp
+|   |       MPBiModel.h
+|   |       
+|   +---Logan
+|   |       MPB-LoganModel.cpp
+|   |       MPB-LoganModel.h
+|   |       MPB-LoganModel.vcxproj
+|   |       MPB-LoganModel.vcxproj.user
+|   |       
+|   +---Safranyik
+|   |       MPB-Safranyik.cpp
+|   |       MPB-Safranyik.h
+|   |       MPB-Safranyik.vcproj
+|   |       
+|   \---SLRModel
+|           CMakeLists.txt
+|           Generations.cpp
+|           Generations.h
+|           MPB-SLRModel.cpp
+|           MPB-SLRModel.h
+|           MPB-SLRModel.vcxproj
+|           MPB-SLRModel.vcxproj.filters
+|           MPB-SLRModel.vcxproj.user
+|           SLR.cpp
+|           SLR.h
+|           
++---ObliqueBandedLeafroller
+|       CMakeLists.txt
+|       ObliqueBandedLeafroller.cpp
+|       ObliqueBandedLeafroller.h
+|       ObliqueBandedLeafroller.sln
+|       ObliqueBandedLeafroller.vcxproj
+|       ObliqueBandedLeafroller.vcxproj.filters
+|       ObliqueBandedLeafroller.vcxproj.user
+|       ObliqueBandedLeafrollerEquations.cpp
+|       ObliqueBandedLeafrollerEquations.h
+|       ObliqueBandedLeafrollerModel.cpp
+|       ObliqueBandedLeafrollerModel.h
+|       
++---PlantHardiness
+|       CMakeLists.txt
+|       PlantHardiness-Model.cpp
+|       PlantHardiness-Model.h
+|       PlantHardiness.sln
+|       PlantHardiness.vcxproj
+|       PlantHardiness.vcxproj.filters
+|       PlantHardiness.vcxproj.user
+|       PlantHardinessCanada.cpp
+|       PlantHardinessCanada.h
+|       PlantHardinessUSA.cpp
+|       PlantHardinessUSA.h
+|       
++---Popillia Japonica
+|       CMakeLists.txt
+|       Popillia Japonica.sln
+|       Popillia Japonica.vcxproj
+|       Popillia Japonica.vcxproj.filters
+|       Popillia Japonica.vcxproj.user
+|       PopilliaJaponica.cpp
+|       PopilliaJaponica.h
+|       PopilliaJaponicaEquations.cpp
+|       PopilliaJaponicaEquations.h
+|       PopilliaJaponicaModel.cpp
+|       PopilliaJaponicaModel.h
+|       
++---SiteIndexClimate
+|       CMakeLists.txt
+|       SiteIndexClimate.cpp
+|       SiteIndexClimate.h
+|       SiteIndexClimate.sln
+|       SiteIndexClimate.vcxproj
+|       
++---SoilMoistureIndex
+|       CMakeLists.txt
+|       SMIModel.cpp
+|       SMIModel.h
+|       SMIModel.sln
+|       SMIModel.vcxproj
+|       SMIModel.vcxproj.user
+|       SMI_QLModel.cpp
+|       SMI_QLModel.h
+|       SMI_QL_Model.vcxproj
+|       SMI_QL_Model.vcxproj.user
+|       
++---Solar
+|       CMakeLists.txt
+|       Solar.sln
+|       Solar.vcxproj
+|       Solar.vcxproj.user
+|       SolarModel.cpp
+|       SolarModel.h
+|       
++---SPB Infestation Index
+|       SPBInfestationIndex.sln
+|       SPBInfestationIndex.vcxproj
+|       SPBInfestationIndex.vcxproj.filters
+|       SPBInfestationIndex.vcxproj.user
+|       SPBInfestationIndexModel.cpp
+|       SPBInfestationIndexModel.h
+|       
++---SpottedLanternfly
+|       SpottedLanternfly.cpp
+|       SpottedLanternfly.h
+|       SpottedLanternfly.sln
+|       SpottedLanternfly.vcxproj
+|       SpottedLanternfly.vcxproj.filters
+|       SpottedLanternfly.vcxproj.user
+|       SpottedLanternflyEquations.cpp
+|       SpottedLanternflyEquations.h
+|       SpottedLanternflyModel.cpp
+|       SpottedLanternflyModel.h
+|       
++---SpruceBeetle
+|       CMakeLists.txt
+|       SpruceBeetle.cpp
+|       SpruceBeetle.h
+|       SpruceBeetle.sln
+|       SpruceBeetle.vcxproj
+|       SpruceBeetle.vcxproj.filters
+|       SpruceBeetleModel.cpp
+|       SpruceBeetleModel.h
+|       
++---SpruceBudworm
+|       CMakeLists.txt
+|       SBW-Eldon-Model.cpp
+|       SBW-Eldon-Model.h
+|       SBW-Eldon-Model.vcxproj
+|       SBW-Eldon-Model.vcxproj.filters
+|       SBW-Eldon-Model.vcxproj.user
+|       SBW-Lysyk-Model.cpp
+|       SBW-Lysyk-Model.h
+|       SBW-Lysyk-Model.vcxproj
+|       SBW-Lysyk-Model.vcxproj.filters
+|       SBW-Lysyk-Model.vcxproj.user
+|       SpruceBudworm Laboratory.vcxproj
+|       SpruceBudworm Laboratory.vcxproj.user
+|       SpruceBudworm.cpp
+|       SpruceBudworm.h
+|       SpruceBudworm.sln
+|       SpruceBudworm.vcxproj
+|       SpruceBudworm.vcxproj.filters
+|       SpruceBudworm.vcxproj.user
+|       SpruceBudwormDispersal.cpp
+|       SpruceBudwormDispersal.h
+|       SpruceBudwormDispersal.vcxproj
+|       SpruceBudwormDispersal.vcxproj.filters
+|       SpruceBudwormDispersal.vcxproj.user
+|       SpruceBudwormEquations.cpp
+|       SpruceBudwormEquations.h
+|       SpruceBudwormLaboratory.cpp
+|       SpruceBudwormLaboratory.h
+|       SpruceBudwormLaboratoryEquations.cpp
+|       SpruceBudwormLaboratoryEquations.h
+|       SpruceBudwormModel.cpp
+|       SpruceBudwormModel.h
+|       
++---SpuceBudwormManitoba
+|       CMakeLists.txt
+|       SBWManitobaModel.cpp
+|       SBWManitobaModel.h
+|       SBWManitobaModel.sln
+|       SBWManitobaModel.vcxproj
+|       SBWManitobaModel.vcxproj.user
+|       
++---StdPrcpETIndex
+|       auxiliary.cpp
+|       auxiliary.h
+|       CMakeLists.txt
+|       lmoments.cpp
+|       lmoments.h
+|       pdfs.cpp
+|       pdfs.h
+|       readme.txt
+|       spei.cpp
+|       spei.h
+|       SPEIModel.cpp
+|       SPEIModel.h
+|       SPEIModel.sln
+|       SPEIModel.vcxproj
+|       Thornthwaite.cpp
+|       Thornthwaite.h
+|       
++---Tranosema
+|       CMakeLists.txt
+|       Tranosema.cpp
+|       Tranosema.h
+|       Tranosema.sln
+|       Tranosema.vcxproj
+|       Tranosema.vcxproj.filters
+|       Tranosema.vcxproj.user
+|       TranosemaEquations.cpp
+|       TranosemaEquations.h
+|       TranosemaModel.cpp
+|       TranosemaModel.h
+|       
++---Tranosema_OBL_SBW
+|       CMakeLists.txt
+|       Tranosema_OBL_SBW.cpp
+|       Tranosema_OBL_SBW.h
+|       Tranosema_OBL_SBW.sln
+|       Tranosema_OBL_SBW.vcxproj
+|       Tranosema_OBL_SBW.vcxproj.filters
+|       Tranosema_OBL_SBW_Model.cpp
+|       Tranosema_OBL_SBW_Model.h
+|       
++---UnderbarkTemperature
+|       CMakeLists.txt
+|       UnderbarkTemperature.cpp
+|       UnderbarkTemperature.h
+|       UnderbarkTemperature.sln
+|       UnderbarkTemperature.vcxproj
+|       UnderbarkTemperature.vcxproj.user
+|       UnderbarkTemperatureModel.cpp
+|       UnderbarkTemperatureModel.h
+|       
++---WaterBalance
+|       McCabeWBM.cpp
+|       McCabeWBM.h
+|       WaterBalance.cpp
+|       WaterBalance.h
+|       WaterBalance.sln
+|       WaterBalance.vcxproj
+|       WaterBalance.vcxproj.user
+|       
++---WesternSpruceBudworm
+|       CMakeLists.txt
+|       WesternSpruceBudwormDispersal.vcxproj
+|       WesternSpruceBudwormDispersal.vcxproj.filters
+|       WesternSpruceBudwormDispersal.vcxproj.user
+|       WSB.sln
+|       WSB.vcxproj
+|       WSB.vcxproj.filters
+|       WSB.vcxproj.user
+|       WSBDispersal.cpp
+|       WSBDispersal.h
+|       WSBEquations.cpp
+|       WSBEquations.h
+|       WSBModel.cpp
+|       WSBModel.h
+|       WSpruceBudworm.cpp
+|       WSpruceBudworm.h
+|       
++---WhitemarkedTussockMoth
+|       CMakeLists.txt
+|       WhitemarkedTussockMoth.cpp
+|       WhitemarkedTussockMoth.h
+|       WhitemarkedTussockMoth.sln
+|       WhitemarkedTussockMoth.vcxproj
+|       WhitemarkedTussockMoth.vcxproj.filters
+|       WhitemarkedTussockMothEquations.cpp
+|       WhitemarkedTussockMothEquations.h
+|       WhitemarkedTussockMothModel.cpp
+|       WhitemarkedTussockMothModel.h
+|       
++---WhitePineWeevil
+|       CMakeLists.txt
+|       WhitePineWeevil.cpp
+|       WhitePineWeevil.h
+|       WhitePineWeevil.sln
+|       WhitePineWeevil.vcxproj
+|       WhitePineWeevil.vcxproj.filters
+|       WhitePineWeevil.vcxproj.user
+|       
+\---YellowheadedSpruceSawfly
+        CMakeLists.txt
+        YHSS.sln
+        YHSS.vcxproj
+        YHSS.vcxproj.user
+        YHSSModel.cpp
+        YHSSModel.h
+        

@@ -1,0 +1,876 @@
+wbs
+|   CMakeLists.txt
+|   
++---lib32
+|       lib will be here.txt
+|       
++---lib64
+|       lib will be here.txt
+|       
++---msvc
+|   |   Basic.vcxproj
+|   |   Basic.vcxproj.filters
+|   |   Basic.vcxproj.user
+|   |   FileManager.vcxproj
+|   |   FileManager.vcxproj.filters
+|   |   FileManager.vcxproj.user
+|   |   Geomatic.vcxproj
+|   |   Geomatic.vcxproj.filters
+|   |   Geomatic.vcxproj.user
+|   |   ModelBase.vcxproj
+|   |   ModelBase.vcxproj.filters
+|   |   ModelBase.vcxproj.user
+|   |   RangerLib.vcxproj
+|   |   RangerLib.vcxproj.user
+|   |   Simulation.vcxproj
+|   |   Simulation.vcxproj.filters
+|   |   Simulation.vcxproj.user
+|   |   UI.vcxproj
+|   |   UI.vcxproj.filters
+|   |   UI.vcxproj.user
+|   |   WeatherBasedSimulation.sln
+|   |   WeatherBaseSimulation.vcxproj
+|   |   WeatherBaseSimulation.vcxproj.filters
+|   |   WeatherBaseSimulation.vcxproj.user
+|   |   
+|   +---stdafx
+|   |       stdafx.cpp
+|   |       stdafx.h
+|   |       
+|   \---stdafxUI
+|           stdafx.cpp
+|           stdafx.h
+|           
++---src
+|   |   wbs_version.h
+|   |   WeatherBasedSimulationString.h
+|   |   WeatherBasedSimulationString.rc
+|   |   WeatherBasedSimulationUI.h
+|   |   WeatherBasedSimulationUI.rc
+|   |   
+|   +---Basic
+|   |   |   AdvancedNormalStation.cpp
+|   |   |   AdvancedNormalStation.h
+|   |   |   AmountPpt.cpp
+|   |   |   AmountPpt.h
+|   |   |   ApproximateNearestNeighbor.cpp
+|   |   |   ApproximateNearestNeighbor.h
+|   |   |   ASCE_ETc.cpp
+|   |   |   ASCE_ETc.h
+|   |   |   Callback.cpp
+|   |   |   Callback.h
+|   |   |   CallcURL.cpp
+|   |   |   CallcURL.h
+|   |   |   CMakeLists.txt
+|   |   |   CreateAnimation.cpp
+|   |   |   CreateAnimation.h
+|   |   |   CSV.cpp
+|   |   |   CSV.h
+|   |   |   DailyDatabase.cpp
+|   |   |   DailyDatabase.h
+|   |   |   Dbf3.cpp
+|   |   |   Dbf3.h
+|   |   |   decode_html_entities_utf8.cpp
+|   |   |   decode_html_entities_utf8.h
+|   |   |   DegreeDays.cpp
+|   |   |   DegreeDays.h
+|   |   |   Dimension.cpp
+|   |   |   Dimension.h
+|   |   |   Duration.h
+|   |   |   DynamicRessource.cpp
+|   |   |   DynamicRessource.h
+|   |   |   ERMsg.h
+|   |   |   Evapotranspiration.cpp
+|   |   |   Evapotranspiration.h
+|   |   |   Event.h
+|   |   |   ExtractLocationInfo.cpp
+|   |   |   ExtractLocationInfo.h
+|   |   |   FileStamp.cpp
+|   |   |   FileStamp.h
+|   |   |   FrequencyTable.cpp
+|   |   |   FrequencyTable.h
+|   |   |   GeoBasic.cpp
+|   |   |   GeoBasic.h
+|   |   |   GoogleDrive.cpp
+|   |   |   GoogleDrive.h
+|   |   |   GrowingSeason.cpp
+|   |   |   GrowingSeason.h
+|   |   |   gzip.cpp
+|   |   |   gzip.h
+|   |   |   HourlyDatabase.cpp
+|   |   |   HourlyDatabase.h
+|   |   |   hxGrid.cpp
+|   |   |   hxGrid.h
+|   |   |   Location.cpp
+|   |   |   Location.h
+|   |   |   LRUCache.h
+|   |   |   ModelStat.cpp
+|   |   |   ModelStat.h
+|   |   |   Mtrx.cpp
+|   |   |   Mtrx.h
+|   |   |   NormalsData.cpp
+|   |   |   NormalsData.h
+|   |   |   NormalsDatabase.cpp
+|   |   |   NormalsDatabase.h
+|   |   |   NormalsStation.cpp
+|   |   |   NormalsStation.h
+|   |   |   OpenMP.h
+|   |   |   Psychrometrics_SI.cpp
+|   |   |   Psychrometrics_SI.h
+|   |   |   QGISPalette.cpp
+|   |   |   QGISPalette.h
+|   |   |   Registry.cpp
+|   |   |   Registry.h
+|   |   |   Rijndael.cpp
+|   |   |   Rijndael.h
+|   |   |   SearchResult.cpp
+|   |   |   SearchResult.h
+|   |   |   Shore.cpp
+|   |   |   Shore.h
+|   |   |   SimulatedAnnealing.cpp
+|   |   |   SimulatedAnnealing.h
+|   |   |   SnowAnalysis.cpp
+|   |   |   SnowAnalysis.h
+|   |   |   Statistic.cpp
+|   |   |   Statistic.h
+|   |   |   Timer.cpp
+|   |   |   Timer.h
+|   |   |   TimeStep.cpp
+|   |   |   TimeStep.h
+|   |   |   units.hpp
+|   |   |   UtilMath.cpp
+|   |   |   UtilMath.h
+|   |   |   UtilStd.cpp
+|   |   |   UtilStd.h
+|   |   |   UtilTime.cpp
+|   |   |   UtilTime.h
+|   |   |   UtilZen.h
+|   |   |   WaterTemperature.cpp
+|   |   |   WaterTemperature.h
+|   |   |   WeatherCorrection.cpp
+|   |   |   WeatherCorrection.h
+|   |   |   WeatherDatabase.cpp
+|   |   |   WeatherDatabase.h
+|   |   |   WeatherDatabaseCreator.cpp
+|   |   |   WeatherDatabaseCreator.h
+|   |   |   WeatherDatabaseOptimisation.cpp
+|   |   |   WeatherDatabaseOptimisation.h
+|   |   |   WeatherDataSection.cpp
+|   |   |   WeatherDataSection.h
+|   |   |   WeatherDefine.cpp
+|   |   |   WeatherDefine.h
+|   |   |   WeatherGeneratorDailyKernel.cpp
+|   |   |   WeatherGeneratorDailyKernel.h
+|   |   |   WeatherStation.cpp
+|   |   |   WeatherStation.h
+|   |   |   XMLite.cpp
+|   |   |   XMLite.h
+|   |   |   zenXml.h
+|   |   |   ZIP.cpp
+|   |   |   ZIP.h
+|   |   |   
+|   |   +---ANN
+|   |   |       ANN.cpp
+|   |   |       ANN.h
+|   |   |       ANNperf.h
+|   |   |       ANNx.h
+|   |   |       bd_pr_search.cpp
+|   |   |       bd_search.cpp
+|   |   |       bd_tree.cpp
+|   |   |       bd_tree.h
+|   |   |       brute.cpp
+|   |   |       kd_dump.cpp
+|   |   |       kd_pr_search.cpp
+|   |   |       kd_pr_search.h
+|   |   |       kd_search.cpp
+|   |   |       kd_search.h
+|   |   |       kd_split.cpp
+|   |   |       kd_split.h
+|   |   |       kd_tree.cpp
+|   |   |       kd_tree.h
+|   |   |       kd_util.cpp
+|   |   |       kd_util.h
+|   |   |       perf.cpp
+|   |   |       pr_queue.h
+|   |   |       pr_queue_k.h
+|   |   |       
+|   |   +---ARModel
+|   |   |       ARModel.cpp
+|   |   |       ARModel.h
+|   |   |       
+|   |   +---ERMsg
+|   |   |       Ererreur.cpp
+|   |   |       Ererreur.h
+|   |   |       Erexcept.cpp
+|   |   |       Erexcept.h
+|   |   |       Ermsg.h
+|   |   |       sycptref.H
+|   |   |       sycptref.hpp
+|   |   |       syenvmsg.cpp
+|   |   |       Syenvmsg.h
+|   |   |       symessag.cpp
+|   |   |       symessag.h
+|   |   |       
+|   |   +---json
+|   |   |       json11.cpp
+|   |   |       json11.hpp
+|   |   |       LICENSE.txt
+|   |   |       README.md
+|   |   |       
+|   |   \---xml
+|   |       |   Changelog.txt
+|   |       |   License.txt
+|   |       |   
+|   |       +---zen
+|   |       |       fixed_list.h
+|   |       |       scope_guard.h
+|   |       |       stl_tools.h
+|   |       |       string_tools.h
+|   |       |       string_traits.h
+|   |       |       type_tools.h
+|   |       |       type_traits.h
+|   |       |       utf.h
+|   |       |       
+|   |       \---zenxml
+|   |               bind.h
+|   |               cvrt_struc.h
+|   |               cvrt_text.h
+|   |               dom.h
+|   |               error.h
+|   |               io.h
+|   |               parser.h
+|   |               static_unit_test.cpp
+|   |               
+|   +---FileManager
+|   |       BaseFile.cpp
+|   |       BaseFile.h
+|   |       CMakeLists.txt
+|   |       DailyDirectoryManager.cpp
+|   |       DailyDirectoryManager.h
+|   |       DirectoryManager.cpp
+|   |       DirectoryManager.h
+|   |       FileManager.cpp
+|   |       FileManager.h
+|   |       GribDirectoryManager.cpp
+|   |       GribDirectoryManager.h
+|   |       HourlyDirectoryManager.cpp
+|   |       HourlyDirectoryManager.h
+|   |       InputDirectoryManager.cpp
+|   |       InputDirectoryManager.h
+|   |       LocationDirectoryManager.cpp
+|   |       LocationDirectoryManager.h
+|   |       MapInputDirectoryManager.cpp
+|   |       MapInputDirectoryManager.h
+|   |       ModelDirectoryManager.cpp
+|   |       ModelDirectoryManager.h
+|   |       ModelInputDirectoryManager.cpp
+|   |       ModelInputDirectoryManager.h
+|   |       NormalDirectoryManager.cpp
+|   |       NormalDirectoryManager.h
+|   |       ParametersVariationsDirectoryManager.cpp
+|   |       ParametersVariationsDirectoryManager.h
+|   |       ScriptDirectoryManager.cpp
+|   |       ScriptDirectoryManager.h
+|   |       WGInputDirectoryManager.cpp
+|   |       WGInputDirectoryManager.h
+|   |       
+|   +---Geomatic
+|   |       CMakeLists.txt
+|   |       GDAL.h
+|   |       GDALBasic.cpp
+|   |       GDALBasic.h
+|   |       GridInterpol.cpp
+|   |       GridInterpol.h
+|   |       GridInterpolBase.cpp
+|   |       GridInterpolBase.h
+|   |       ImageParser.cpp
+|   |       ImageParser.h
+|   |       IWD.cpp
+|   |       IWD.h
+|   |       LandsatCloudsCleaner.cpp
+|   |       LandsatCloudsCleaner.h
+|   |       LandsatDataset1.cpp
+|   |       LandsatDataset1.h
+|   |       LandsatDataset2.cpp
+|   |       LandsatDataset2.h
+|   |       MODISDataset.cpp
+|   |       MODISDataset.h
+|   |       OGRBasic.cpp
+|   |       OGRBasic.h
+|   |       PrePostTransfo.cpp
+|   |       PrePostTransfo.h
+|   |       Projection.cpp
+|   |       Projection.h
+|   |       ProjectionTransformation.cpp
+|   |       ProjectionTransformation.h
+|   |       RandomForest.cpp
+|   |       RandomForest.h
+|   |       See5defns.h
+|   |       See5global.cpp
+|   |       See5global.h
+|   |       See5hooks.cpp
+|   |       See5hooks.h
+|   |       SFBoudingBox.cpp
+|   |       SFBoudingBox.h
+|   |       SfcGribsDatabase.cpp
+|   |       SfcGribsDatabase.h
+|   |       ShapeFileBase.cpp
+|   |       ShapeFileBase.h
+|   |       ShapeFileHeader.cpp
+|   |       ShapeFileHeader.h
+|   |       ShapeFileIndex.cpp
+|   |       ShapeFileIndex.h
+|   |       ShoreCreator.cpp
+|   |       ShoreCreator.h
+|   |       SpatialRegression.cpp
+|   |       SpatialRegression.h
+|   |       srsinfo.cpp
+|   |       srsinfo.h
+|   |       ThinPlateSpline.cpp
+|   |       ThinPlateSpline.h
+|   |       TimeZones.cpp
+|   |       TimeZones.h
+|   |       tps.hpp
+|   |       TPSInterpolate.hpp
+|   |       UniversalKriging.cpp
+|   |       UniversalKriging.h
+|   |       UtilGDAL.cpp
+|   |       UtilGDAL.h
+|   |       Variogram.cpp
+|   |       Variogram.h
+|   |       XValidation.cpp
+|   |       XValidation.h
+|   |       
+|   +---ModelBase
+|   |       BioSIMModelBase.cpp
+|   |       BioSIMModelBase.h
+|   |       CMakeLists.txt
+|   |       CommunicationStream.cpp
+|   |       CommunicationStream.h
+|   |       ContinuingRatio.cpp
+|   |       ContinuingRatio.h
+|   |       DevRateEquation.cpp
+|   |       DevRateEquation.h
+|   |       EntryPoint.cpp
+|   |       EntryPoint.h
+|   |       EquationTableLookup.cpp
+|   |       EquationTableLookup.h
+|   |       GridHelp.cpp
+|   |       GridHelp.h
+|   |       IndividualBase.cpp
+|   |       IndividualBase.h
+|   |       InputParam.cpp
+|   |       InputParam.h
+|   |       Model.cpp
+|   |       Model.h
+|   |       ModelBaseError.cpp
+|   |       ModelBaseError.h
+|   |       ModelDistribution.cpp
+|   |       ModelDistribution.h
+|   |       ModelInput.cpp
+|   |       ModelInput.h
+|   |       ModelInputParameter.cpp
+|   |       ModelInputParameter.h
+|   |       ModelOutputVariable.cpp
+|   |       ModelOutputVariable.h
+|   |       MTClim43.cpp
+|   |       MTClim43.h
+|   |       OutputFile.cpp
+|   |       OutputFile.h
+|   |       ParametersVariations.cpp
+|   |       ParametersVariations.h
+|   |       SerializeRect.h
+|   |       ShapeFileHelp.cpp
+|   |       ShapeFileHelp.h
+|   |       SimulatedAnnealingVector.cpp
+|   |       SimulatedAnnealingVector.h
+|   |       SnowMelt.cpp
+|   |       SnowMelt.h
+|   |       SpectrumGridHelp.cpp
+|   |       SpectrumGridHelp.h
+|   |       SurvivalEquation.cpp
+|   |       SurvivalEquation.h
+|   |       TempGenHelp.cpp
+|   |       TempGenHelp.h
+|   |       WeatherBasedSimulation.h
+|   |       WeatherStatistic.cpp
+|   |       WeatherStatistic.h
+|   |       WGInput-ModelInput.cpp
+|   |       WGInput-ModelInput.h
+|   |       WGInput.cpp
+|   |       WGInput.h
+|   |       
+|   +---RangerLib
+|   |   |   CMakeLists.txt
+|   |   |   exprtk.hpp
+|   |   |   globals.h
+|   |   |   RangerLib.h
+|   |   |   
+|   |   +---Forest
+|   |   |       Forest.cpp
+|   |   |       Forest.h
+|   |   |       ForestClassification.cpp
+|   |   |       ForestClassification.h
+|   |   |       ForestProbability.cpp
+|   |   |       ForestProbability.h
+|   |   |       ForestRegression.cpp
+|   |   |       ForestRegression.h
+|   |   |       ForestSurvival.cpp
+|   |   |       ForestSurvival.h
+|   |   |       
+|   |   +---Tree
+|   |   |       Tree.cpp
+|   |   |       tree.h
+|   |   |       TreeClassification.cpp
+|   |   |       TreeClassification.h
+|   |   |       TreeProbability.cpp
+|   |   |       treeprobability.h
+|   |   |       TreeRegression.cpp
+|   |   |       TreeRegression.h
+|   |   |       TreeSurvival.cpp
+|   |   |       treesurvival.h
+|   |   |       
+|   |   \---Utility
+|   |           Data.cpp
+|   |           data.h
+|   |           DataChar.cpp
+|   |           DataChar.h
+|   |           DataDouble.cpp
+|   |           DataDouble.h
+|   |           DataFloat.cpp
+|   |           DataFloat.h
+|   |           DataShort.cpp
+|   |           DataShort.h
+|   |           utility.cpp
+|   |           utility.h
+|   |           
+|   +---res
+|   |       Add.cur
+|   |       add.ico
+|   |       Add32.bmp
+|   |       Analysis.ico
+|   |       AnalysisPages.bmp
+|   |       CheckList.jpg
+|   |       CheckList.png
+|   |       cmn_open.ico
+|   |       ContinuousPeriod1.bmp
+|   |       ContinuousPeriod1Checked.bmp
+|   |       ContinuousPeriod2.bmp
+|   |       ContinuousPeriod2Checked.bmp
+|   |       copy32.bmp
+|   |       cursor1.cur
+|   |       cut.cur
+|   |       DatabaseEditor.bmp
+|   |       DatabaseEditor.png
+|   |       DBEditor192.bmp
+|   |       DBEditor192.png
+|   |       Delete.cur
+|   |       delete.ico
+|   |       Delete32.bmp
+|   |       Description.bmp
+|   |       Down-Arrow32.bmp
+|   |       down.ico
+|   |       dropcopy.cur
+|   |       dropmove.cur
+|   |       Edit32.bmp
+|   |       EditLocations.bmp
+|   |       EditParameters.bmp
+|   |       EditParametersVariations.bmp
+|   |       EditToolbar.bmp
+|   |       EditWeatherGenerator.bmp
+|   |       Elevation.png
+|   |       Excel32.bmp
+|   |       ExecutableImage - Copie.bmp
+|   |       ExecutableImage.bmp
+|   |       ForEachYearsA.bmp
+|   |       ForEachYearsD.bmp
+|   |       ForEachYearsM.bmp
+|   |       Group.cur
+|   |       Heart.ico
+|   |       Help.bmp
+|   |       icon1.ico
+|   |       info32.bmp
+|   |       ladybug.ico
+|   |       link.bmp
+|   |       Link32.bmp
+|   |       Link32_2.bmp
+|   |       LinkedDataEditor.ico
+|   |       LinkedDataEditor.png
+|   |       LocToolbar.png
+|   |       MatchStations.bmp
+|   |       ModelIcons.png
+|   |       Move.cur
+|   |       new.bmp
+|   |       new.ico
+|   |       nodrop.cur
+|   |       Normal.png
+|   |       note.bmp
+|   |       NRCan48.ico
+|   |       NRCan48.png
+|   |       NRCan64.ico
+|   |       Open.bmp
+|   |       Open.ico
+|   |       option32.bmp
+|   |       option32.png
+|   |       OverAllYearsA.bmp
+|   |       OverAllYearsD.bmp
+|   |       OverAllYearsM.bmp
+|   |       over_all.bmp
+|   |       poolhat.ico
+|   |       poolleaf.ico
+|   |       Progress.ico
+|   |       ProgressToolbar.png
+|   |       Project4.bmp
+|   |       ProjectToolbar1 24.bmp
+|   |       ProjectToolbar2 24.bmp
+|   |       RNCan.xcf
+|   |       SAOptions.ico
+|   |       SetAsDefault32.bmp
+|   |       ShapeType16.bmp
+|   |       ShapeType32.bmp
+|   |       shape_ty.bmp
+|   |       showmap.bmp
+|   |       ShowMap32.bmp
+|   |       Simulated-annealing.jpg
+|   |       Split.cur
+|   |       State.bmp
+|   |       todoList.png
+|   |       Up-Arrow32.bmp
+|   |       up.ico
+|   |       VCListBox.bmp
+|   |       WeatherBasedSimulationUI.rc2
+|   |       WeatherUpdater.ico
+|   |       YearByYearPeriod1.bmp
+|   |       YearByYearPeriod1Checked.bmp
+|   |       YearByYearPeriod2.bmp
+|   |       YearByYearPeriod2Checked.bmp
+|   |       
+|   +---Simulation
+|   |       Analysis.cpp
+|   |       Analysis.h
+|   |       ATM.cpp
+|   |       ATM.h
+|   |       BioSIMProject.cpp
+|   |       BioSIMProject.h
+|   |       CMakeLists.txt
+|   |       CopyExport.cpp
+|   |       CopyExport.h
+|   |       DBBase.cpp
+|   |       DBBase.h
+|   |       Dispersal.cpp
+|   |       Dispersal.h
+|   |       Executable.cpp
+|   |       Executable.h
+|   |       ExecutableFactory.cpp
+|   |       ExecutableFactory.h
+|   |       ExecutableGroup.cpp
+|   |       ExecutableGroup.h
+|   |       Export.cpp
+|   |       Export.h
+|   |       ExportDefine.h
+|   |       FunctionAnalysis.cpp
+|   |       FunctionAnalysis.h
+|   |       Graph.cpp
+|   |       Graph.h
+|   |       ImportData.cpp
+|   |       ImportData.h
+|   |       InsectParameterization.cpp
+|   |       InsectParameterization.h
+|   |       LoadStaticData.cpp
+|   |       LoadStaticData.h
+|   |       Mapping.cpp
+|   |       Mapping.h
+|   |       MergeExecutable.cpp
+|   |       MergeExecutable.h
+|   |       ModelExecution.cpp
+|   |       ModelExecution.h
+|   |       ModelParameterization.cpp
+|   |       ModelParameterization.h
+|   |       MonthlyMeanGrid.cpp
+|   |       MonthlyMeanGrid.h
+|   |       Result.cpp
+|   |       Result.h
+|   |       script.cpp
+|   |       Script.h
+|   |       SectionData.cpp
+|   |       SectionData.h
+|   |       WeatherGeneration.cpp
+|   |       WeatherGeneration.h
+|   |       WeatherGenerator.cpp
+|   |       WeatherGenerator.h
+|   |       WeatherGradient.cpp
+|   |       WeatherGradient.h
+|   |       WeatherUpdater.cpp
+|   |       WeatherUpdater.h
+|   |       WGInputAnalysis.cpp
+|   |       WGInputAnalysis.h
+|   |       
+|   \---UI
+|       |   AnalysisDlg.cpp
+|       |   AnalysisDlg.h
+|       |   AnalysisPages.cpp
+|       |   AnalysisPages.h
+|       |   ChartsProperties.cpp
+|       |   ChartsProperties.h
+|       |   CMakeLists.txt
+|       |   CopyExportDlg.cpp
+|       |   CopyExportDlg.h
+|       |   DispersalDlg.cpp
+|       |   DispersalDlg.h
+|       |   ExecutableTree.cpp
+|       |   ExecutableTree.h
+|       |   ExtractSSIDlg.cpp
+|       |   ExtractSSIDlg.h
+|       |   FileManagerPages.cpp
+|       |   FileManagerPages.h
+|       |   FileManagerPropSheet.cpp
+|       |   FileManagerPropSheet.h
+|       |   FitEquationOptionDlg.cpp
+|       |   FitEquationOptionDlg.h
+|       |   FunctionAnalysisDlg.cpp
+|       |   FunctionAnalysisDlg.h
+|       |   FunctionAnalysisTestDlg.cpp
+|       |   FunctionAnalysisTestDlg.h
+|       |   GenerateWUDlg.cpp
+|       |   GenerateWUDlg.h
+|       |   GraphDefineDlg.cpp
+|       |   GraphDefineDlg.h
+|       |   GraphPropertyDlg.cpp
+|       |   GraphPropertyDlg.h
+|       |   ImportDataDlg.cpp
+|       |   ImportDataDlg.h
+|       |   InsectParameterizationDlg.cpp
+|       |   InsectParameterizationDlg.h
+|       |   LocationVectorCtrl.cpp
+|       |   LocationVectorCtrl.h
+|       |   LOCEditDlg.cpp
+|       |   LOCEditDlg.h
+|       |   LOCGeneratorDlg.cpp
+|       |   LOCGeneratorDlg.h
+|       |   MappingAdvancedDlg.cpp
+|       |   MappingAdvancedDlg.h
+|       |   MappingDlg.cpp
+|       |   MappingDlg.h
+|       |   MergeExecutableDlg.cpp
+|       |   MergeExecutableDlg.h
+|       |   ModelDlg.cpp
+|       |   ModelDlg.h
+|       |   ModelExecutionDlg.cpp
+|       |   ModelExecutionDlg.h
+|       |   ModelFormDlg.cpp
+|       |   ModelFormDlg.h
+|       |   ModelFormItem.cpp
+|       |   ModelFormItem.h
+|       |   ModelInputDlg.cpp
+|       |   ModelInputDlg.h
+|       |   ModelInputManagerDlg.cpp
+|       |   ModelInputManagerDlg.h
+|       |   ModelOutputVarDefGridCtrl.cpp
+|       |   ModelOutputVarDefGridCtrl.h
+|       |   ModelPages.cpp
+|       |   ModelPages.h
+|       |   ModelParameterizationDlg.cpp
+|       |   ModelParameterizationDlg.h
+|       |   NormalsChartsCtrl.cpp
+|       |   NormalsChartsCtrl.h
+|       |   NormalsDataGridCtrl.cpp
+|       |   NormalsDataGridCtrl.h
+|       |   OptionAdvanced.cpp
+|       |   OptionAdvanced.h
+|       |   OptionDir.cpp
+|       |   OptionDir.h
+|       |   OptionLayers.cpp
+|       |   OptionLayers.h
+|       |   OptionLinks.cpp
+|       |   OptionLinks.h
+|       |   OptionRegional.cpp
+|       |   OptionRegional.h
+|       |   ParametersVariationsDlg.cpp
+|       |   ParametersVariationsDlg.h
+|       |   ScriptDlg.cpp
+|       |   ScriptDlg.h
+|       |   SearchRadiusDlg.cpp
+|       |   SearchRadiusDlg.h
+|       |   SimulatedAnnealingCtrlDlg.cpp
+|       |   SimulatedAnnealingCtrlDlg.h
+|       |   StationsListCtrl.cpp
+|       |   StationsListCtrl.h
+|       |   TransfoDlg.cpp
+|       |   TransfoDlg.h
+|       |   VariableSelectionCtrl.cpp
+|       |   VariableSelectionCtrl.h
+|       |   WeaLinkDlg.cpp
+|       |   WeaLinkDlg.h
+|       |   WeatherChartsCtrl.cpp
+|       |   WeatherChartsCtrl.h
+|       |   WeatherDataGridCtrl.cpp
+|       |   WeatherDataGridCtrl.h
+|       |   WeatherGenerationDlg.cpp
+|       |   WeatherGenerationDlg.h
+|       |   WeatherUpdateDlg.cpp
+|       |   WeatherUpdateDlg.h
+|       |   WGInputAnalysisDlg.cpp
+|       |   WGInputAnalysisDlg.h
+|       |   WGInputDlg.cpp
+|       |   WGInputDlg.h
+|       |   WVariablesEdit.cpp
+|       |   WVariablesEdit.h
+|       |   
+|       \---Common
+|           |   AboutDlg.cpp
+|           |   AboutDlg.h
+|           |   AppOption.cpp
+|           |   AppOption.h
+|           |   AskDirectoryDlg.cpp
+|           |   AskDirectoryDlg.h
+|           |   BioSIMListBox.cpp
+|           |   BioSIMListBox.h
+|           |   CalenderDlg.cpp
+|           |   CalenderDlg.h
+|           |   CDib.cpp
+|           |   CDib.h
+|           |   ChartTRefAxis.cpp
+|           |   ChartTRefAxis.h
+|           |   CheckableGroupBox.cpp
+|           |   CheckableGroupBox.h
+|           |   CMemDC.h
+|           |   ColorListBox.cpp
+|           |   ColorListBox.h
+|           |   CommonCtrl.cpp
+|           |   CommonCtrl.h
+|           |   CreateQGISStyleDlg.cpp
+|           |   CreateQGISStyleDlg.h
+|           |   CustomDDX.cpp
+|           |   CustomDDX.h
+|           |   DiskObject.cpp
+|           |   DiskObject.h
+|           |   EnableGroupboxControls.cpp
+|           |   EnableGroupboxControls.h
+|           |   FileNameProperty.h
+|           |   GeoRectCtrl.cpp
+|           |   GeoRectCtrl.h
+|           |   LineStyleCB.cpp
+|           |   LineStyleCB.h
+|           |   ListBoxWithHScroll.cpp
+|           |   ListBoxWithHScroll.h
+|           |   MFCEditBrowseCtrlEx.cpp
+|           |   MFCEditBrowseCtrlEx.h
+|           |   MFCPropertyGridDateTimeProperty.cpp
+|           |   MFCPropertyGridDateTimeProperty.h
+|           |   MyPalette.cpp
+|           |   MyPalette.h
+|           |   MyToolTipCtrl.cpp
+|           |   MyToolTipCtrl.h
+|           |   NewNameDlg.cpp
+|           |   NewNameDlg.h
+|           |   NotifyEdit.cpp
+|           |   NotifyEdit.h
+|           |   OneInst.cpp
+|           |   OneInst.h
+|           |   OpenDirEditCtrl.cpp
+|           |   OpenDirEditCtrl.h
+|           |   PaletteEditorDlg.cpp
+|           |   PaletteEditorDlg.h
+|           |   ProgressStepDlg.cpp
+|           |   ProgressStepDlg.h
+|           |   ProgressWnd.cpp
+|           |   ProgressWnd.h
+|           |   ProListCtrl.cpp
+|           |   ProListCtrl.h
+|           |   PropertiesListBox.cpp
+|           |   PropertiesListBox.h
+|           |   PropertySheetSize.cpp
+|           |   PropertySheetSize.h
+|           |   ScrollHelper.cpp
+|           |   ScrollHelper.h
+|           |   SelectionCtrl.cpp
+|           |   SelectionCtrl.h
+|           |   SplitterControl.cpp
+|           |   SplitterControl.h
+|           |   StandardCmdLine.cpp
+|           |   StandardCmdLine.h
+|           |   StaticBitmap.cpp
+|           |   StaticBitmap.h
+|           |   StaticEx.cpp
+|           |   StaticEx.h
+|           |   Subclass.cpp
+|           |   Subclass.h
+|           |   SYShowMessage.cpp
+|           |   SYShowMessage.h
+|           |   TemporalRefCtrl.cpp
+|           |   TemporalRefCtrl.h
+|           |   TextDlg.cpp
+|           |   TextDlg.h
+|           |   TextProgressCtrl.cpp
+|           |   TextProgressCtrl.h
+|           |   UGEditCtrl.cpp
+|           |   UGEditCtrl.h
+|           |   UtilWin.cpp
+|           |   UtilWin.h
+|           |   UtilWWW.cpp
+|           |   UtilWWW.h
+|           |   
+|           +---HTMLTree
+|           |       CreateCheckboxImageList.cpp
+|           |       CreateCheckboxImageList.h
+|           |       dropcopy.cur
+|           |       dropmove.cur
+|           |       nodrop.cur
+|           |       VisualStylesXP.cpp
+|           |       VisualStylesXP.h
+|           |       XFileOpenListView.cpp
+|           |       XFileOpenListView.h
+|           |       XFolderDialog.cpp
+|           |       XFolderDialog.h
+|           |       XFolderDialog.rc
+|           |       XFolderDialogRes.h
+|           |       XHistoryCombo.cpp
+|           |       XHistoryCombo.h
+|           |       XHtmlDraw.cpp
+|           |       XHtmlDraw.h
+|           |       XHtmlTree.cpp
+|           |       XHtmlTree.h
+|           |       XHyperLink.cpp
+|           |       XHyperLink.h
+|           |       XInfoTip.cpp
+|           |       XInfoTip.h
+|           |       XMessageBox.cpp
+|           |       XMessageBox.h
+|           |       XNamedColors.cpp
+|           |       XNamedColors.h
+|           |       XString.cpp
+|           |       XString.h
+|           |       XTipComboBox.cpp
+|           |       XTipComboBox.h
+|           |       XTipListBox.cpp
+|           |       XTipListBox.h
+|           |       XTrace.h
+|           |       XWinVer.cpp
+|           |       XWinVer.h
+|           |       
+|           \---TmplEx
+|                   ArrayEx.cpp
+|                   ArrayEx.h
+|                   ListEx.cpp
+|                   ListEx.h
+|                   MapEx.cpp
+|                   MapEx.h
+|                   SortedArray.cpp
+|                   SortedArray.h
+|                   SortedKeyArray.cpp
+|                   SortedKeyArray.h
+|                   Swap.h
+|                   
+\---test
+    |   ARModel_UnitTest.cpp
+    |   CMakeLists.txt
+    |   pch.cpp
+    |   pch.h
+    |   WBSF_UnitTest.cpp
+    |   WBSF_UnitTest.vcxproj
+    |   WBSF_UnitTest.vcxproj.filters
+    |   WBSF_UnitTest.vcxproj.user
+    |   
+    \---cmake
+            FindMSUnitTestFramework.cmake
+            

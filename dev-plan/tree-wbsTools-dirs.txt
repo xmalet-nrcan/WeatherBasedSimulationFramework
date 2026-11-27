@@ -1,0 +1,36 @@
+wbsTools
++---Azure_Weather
++---BioSIM
+|   \---res
++---BioSIM_API
+|   \---CppAndPython
++---BioSIM_API_CLI
+|   +---CLIConsole
+|   |   \---Properties
+|   +---Core
+|   +---Wrapper
+|   \---x64
+|       +---Debug
+|       \---Release
++---CompressWeatherDatabase
++---DailyEditor
+|   \---res
++---HourlyEditor
+|   \---res
++---MatchStations
+|   \---res
++---MiniTab2CSV
+|   \---res
++---NormalsEditor
+|   \---res
++---TDate
+|   \---res
++---TestBioSIMAPI
+|   +---Controllers
+|   \---Properties
++---WeatherUpdater
+|   +---res
+|   \---Tasks
++---xls2csv
+\---ZeligWeather
+    \---ZeligWeatherTest

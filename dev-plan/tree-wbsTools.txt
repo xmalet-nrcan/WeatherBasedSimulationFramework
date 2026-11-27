@@ -1,0 +1,727 @@
+wbsTools
+|   CMakeLists.txt
+|   
++---Azure_Weather
+|       Azure.vcxproj.filters
+|       Azure.vcxproj.user
+|       azure_weather.cpp
+|       azure_weather.h
+|       Azure_Weather.sln
+|       Azure_Weather.vcxproj
+|       Azure_Weather.vcxproj.user
+|       cpp.hint
+|       dllmain.cpp
+|       framework.h
+|       pch.cpp
+|       pch.h
+|       
++---BioSIM
+|   |   BioSIM.cpp
+|   |   BioSIM.h
+|   |   BioSIM.rc
+|   |   BioSIM.sln
+|   |   BioSIM.vcxproj
+|   |   BioSIM.vcxproj.filters
+|   |   BioSIMDoc.cpp
+|   |   BioSIMDoc.h
+|   |   BioSIMFrc.vcxproj
+|   |   BioSIMOptionDlg.cpp
+|   |   BioSIMOptionDlg.h
+|   |   CMakeLists.txt
+|   |   ExportWnd.cpp
+|   |   ExportWnd.h
+|   |   FileManagerWnd.cpp
+|   |   FileManagerWnd.h
+|   |   MainFrm.cpp
+|   |   MainFrm.h
+|   |   OptionBioSIM.cpp
+|   |   OptionBioSIM.h
+|   |   OutputView.cpp
+|   |   OutputView.h
+|   |   ProjectWnd.cpp
+|   |   ProjectWnd.h
+|   |   PropertiesWnd.cpp
+|   |   PropertiesWnd.h
+|   |   Resource.h
+|   |   ResultCtrl.cpp
+|   |   ResultCtrl.h
+|   |   ResultDataWnd.cpp
+|   |   ResultDataWnd.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   
+|   \---res
+|           BioSIM.ico
+|           BioSIM.rc2
+|           BioSIMDoc.ico
+|           charts_wnd.ico
+|           ExportToolbar1.png
+|           ExportToolbar2.png
+|           Export_wnd.ico
+|           GraphToolbar.bmp
+|           logoHi.png
+|           MainFrameToolbar.png
+|           MenuImages.png
+|           Option.ico
+|           OptionIcon.png
+|           output_wnd.ico
+|           Project1.ico
+|           project_wnd.ico
+|           properties_wnd.ico
+|           R.ico
+|           ResultToolbar.png
+|           spreadsheet_wnd.ico
+|           validation_wnd.ico
+|           
++---BioSIM_API
+|   |   BioSIM_API.aps
+|   |   BioSIM_API.cpp
+|   |   BioSIM_API.h
+|   |   BioSIM_API.rc
+|   |   BioSIM_API.sln
+|   |   BioSIM_API.vcxproj
+|   |   BioSIM_API.vcxproj.user
+|   |   dllmain.cpp
+|   |   resource.h
+|   |   setup.py
+|   |   
+|   \---CppAndPython
+|           BioSIM_API.py
+|           
++---BioSIM_API_CLI
+|   |   BioSIM_API_CLI.sln
+|   |   
+|   +---CLIConsole
+|   |   |   App.config
+|   |   |   BioSIM_API_Console.csproj
+|   |   |   BioSIM_API_Console.csproj.user
+|   |   |   CLIConsole_TemporaryKey.pfx
+|   |   |   Program.cs
+|   |   |   
+|   |   \---Properties
+|   |           AssemblyInfo.cs
+|   |           
+|   +---Core
+|   |       BioSIM_API.cpp
+|   |       BioSIM_API.h
+|   |       BioSIM_API.rc
+|   |       Core.vcxproj
+|   |       Core.vcxproj.filters
+|   |       Core.vcxproj.user
+|   |       dllmain.cpp
+|   |       resource.h
+|   |       
+|   +---Wrapper
+|   |       app.aps
+|   |       app.ico
+|   |       app.rc
+|   |       AssemblyInfo.cpp
+|   |       BioSIM_API_Wrap.cpp
+|   |       BioSIM_API_Wrap.h
+|   |       ManagedObject.h
+|   |       Resource.h
+|   |       Wrapper.cpp
+|   |       Wrapper.h
+|   |       Wrapper.vcxproj
+|   |       Wrapper.vcxproj.filters
+|   |       Wrapper.vcxproj.user
+|   |       
+|   \---x64
+|       +---Debug
+|       |       BioSIM_API_Console.exe.manifest
+|       |       
+|       \---Release
+|               BioSIM_API_Console.exe.manifest
+|               
++---CompressWeatherDatabase
+|       CompressWeatherDatabase.cpp
+|       CompressWeatherDatabase.rc
+|       CompressWeatherDatabase.sln
+|       CompressWeatherDatabase.vcxproj
+|       CompressWeatherDatabase.vcxproj.filters
+|       CompressWeatherDatabase.vcxproj.user
+|       resource.h
+|       
++---DailyEditor
+|   |   DailyEditor.cpp
+|   |   DailyEditor.h
+|   |   DailyEditor.rc
+|   |   DailyEditor.sln
+|   |   DailyEditor.vcxproj
+|   |   DailyEditor.vcxproj.filters
+|   |   DailyEditorDoc.cpp
+|   |   DailyEditorDoc.h
+|   |   DailyEditorFrc.vcxproj
+|   |   DailyEditorOptionsDlg.cpp
+|   |   DailyEditorOptionsDlg.h
+|   |   EditorOptionDlg.cpp
+|   |   EditorOptionDlg.h
+|   |   MainFrm.cpp
+|   |   MainFrm.h
+|   |   OutputView.cpp
+|   |   OutputView.h
+|   |   PropertiesWnd.cpp
+|   |   PropertiesWnd.h
+|   |   resource.h
+|   |   ResultCtrl.cpp
+|   |   ResultCtrl.h
+|   |   StationsListWnd.cpp
+|   |   StationsListWnd.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   Version.h
+|   |   WeatherChartWnd.cpp
+|   |   WeatherChartWnd.h
+|   |   WeatherCmdLine.cpp
+|   |   WeatherCmdLine.h
+|   |   WeatherSpreadsheetWnd.cpp
+|   |   WeatherSpreadsheetWnd.h
+|   |   
+|   \---res
+|           ChartsToolbar.bmp
+|           charts_wnd.ico
+|           DailyEditor.ico
+|           DailyEditor.rc2
+|           MainFrameToolbar.png
+|           menuimages.bmp
+|           Option.ico
+|           OptionIcon.bmp
+|           output_wnd.ico
+|           properties_wnd.ico
+|           spreadsheet_wnd.ico
+|           StationsListToolbar.png
+|           TableToolbar.bmp
+|           WeatherStation.ico
+|           Window Spreadsheet.png
+|           Window Text.png
+|           
++---HourlyEditor
+|   |   EditorOptionDlg.cpp
+|   |   EditorOptionDlg.h
+|   |   HourlyEditor.cpp
+|   |   HourlyEditor.h
+|   |   HourlyEditor.rc
+|   |   HourlyEditor.sln
+|   |   HourlyEditor.vcxproj
+|   |   HourlyEditor.vcxproj.filters
+|   |   HourlyEditorDoc.cpp
+|   |   HourlyEditorDoc.h
+|   |   HourlyEditorFrc.vcxproj
+|   |   HourlyEditorOptionsDlg.cpp
+|   |   HourlyEditorOptionsDlg.h
+|   |   HourlyEditorProjet.cpp
+|   |   HourlyEditorProjet.h
+|   |   HourlyEditorView.cpp
+|   |   HourlyEditorView.h
+|   |   MainFrm.cpp
+|   |   MainFrm.h
+|   |   OptionsDPT.cpp
+|   |   OptionsDPT.h
+|   |   OutputView.cpp
+|   |   OutputView.h
+|   |   OutputWnd.cpp
+|   |   OutputWnd.h
+|   |   PropertiesWnd.cpp
+|   |   PropertiesWnd.h
+|   |   resource.h
+|   |   ResultCtrl.cpp
+|   |   ResultCtrl.h
+|   |   StationsListWnd.cpp
+|   |   StationsListWnd.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   targetver.h
+|   |   Version.h
+|   |   WeatherChartWnd.cpp
+|   |   WeatherChartWnd.h
+|   |   WeatherCmdLine.cpp
+|   |   WeatherCmdLine.h
+|   |   WeatherSpreadSheetWnd.cpp
+|   |   WeatherSpreadSheetWnd.h
+|   |   
+|   \---res
+|           ChartsToolbar.bmp
+|           chart_wnd.ico
+|           HourlyEditor.ico
+|           MainFrameToolbar.png
+|           menuimages.bmp
+|           Option.ico
+|           OptionIcon.bmp
+|           output_wnd.ico
+|           properties_wnd.ico
+|           spreadsheet_wnd.ico
+|           StationsListToolbar.bmp
+|           StationsListToolbar.png
+|           station_list_wnd.ico
+|           TableToolbar.bmp
+|           
++---MatchStations
+|   |   InputWnd.cpp
+|   |   InputWnd.h
+|   |   LocationsListWnd.cpp
+|   |   LocationsListWnd.h
+|   |   MainFrm.cpp
+|   |   MainFrm.h
+|   |   MatchStation.rc
+|   |   MatchStation.sln
+|   |   MatchStation.vcxproj
+|   |   MatchStation.vcxproj.filters
+|   |   MatchStationApp.cpp
+|   |   MatchStationApp.h
+|   |   MatchStationCmdLine.cpp
+|   |   MatchStationCmdLine.h
+|   |   MatchStationDlg.cpp
+|   |   MatchStationDlg.h
+|   |   MatchStationDoc.cpp
+|   |   MatchStationDoc.h
+|   |   MatchStationFrc.vcxproj
+|   |   MatchStationOptionsDlg.cpp
+|   |   MatchStationOptionsDlg.h
+|   |   MatchStationProjet.cpp
+|   |   MatchStationProjet.h
+|   |   MatchStationView.cpp
+|   |   MatchStationView.h
+|   |   NormalsCorrectionWnd.cpp
+|   |   NormalsCorrectionWnd.h
+|   |   NormalsEstimateWnd.cpp
+|   |   NormalsEstimateWnd.h
+|   |   NormalsGradientWnd.cpp
+|   |   NormalsGradientWnd.h
+|   |   NormalsMatchWnd.cpp
+|   |   NormalsMatchWnd.h
+|   |   ObservationEstimateWnd.cpp
+|   |   ObservationEstimateWnd.h
+|   |   ObservationMatchWnd.cpp
+|   |   ObservationMatchWnd.h
+|   |   OutputView.cpp
+|   |   OutputView.h
+|   |   PropertiesWnd.cpp
+|   |   PropertiesWnd.h
+|   |   resource.h
+|   |   ResultCtrl.cpp
+|   |   ResultCtrl.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   targetver.h
+|   |   Version.h
+|   |   WeightWnd.cpp
+|   |   WeightWnd.h
+|   |   
+|   \---res
+|           correction_wnd.ico
+|           estimateN_wnd.ico
+|           estimateO_wnd.ico
+|           Gradient_wnd.ico
+|           inputs_wnd.ico
+|           LocationToolbar.png
+|           MainFrameToolbar.png
+|           MatchStation.ico
+|           menuimages.bmp
+|           Normals_wnd.ico
+|           Observations_wnd.ico
+|           OptionIcon.bmp
+|           output_wnd.ico
+|           properties_wnd.ico
+|           WeightToolbar.png
+|           weight_chart_wnd.ico
+|           
++---MiniTab2CSV
+|   |   MiniTab2CSV.cpp
+|   |   MiniTab2CSV.h
+|   |   MiniTab2CSV.rc
+|   |   MiniTab2CSVDlg.cpp
+|   |   MiniTab2CSVDlg.h
+|   |   MiniTab2DBF.sln
+|   |   MiniTab2DBF.vcproj
+|   |   MiniTab2DBF.vcxproj
+|   |   MiniTab2DBF.vcxproj.filters
+|   |   Resource.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   
+|   \---res
+|           MiniTab2CSV.ico
+|           MiniTab2CSV.rc2
+|           
++---NormalsEditor
+|   |   EditorOptionDlg.cpp
+|   |   EditorOptionDlg.h
+|   |   MainFrm.cpp
+|   |   MainFrm.h
+|   |   Normals.vcxproj.filters
+|   |   NormalsChartWnd.cpp
+|   |   NormalsChartWnd.h
+|   |   NormalsCmdLine.cpp
+|   |   NormalsCmdLine.h
+|   |   NormalsEditor.cpp
+|   |   NormalsEditor.h
+|   |   NormalsEditor.rc
+|   |   NormalsEditor.sln
+|   |   NormalsEditor.vcxproj
+|   |   NormalsEditor.vcxproj.filters
+|   |   NormalsEditorDoc.cpp
+|   |   NormalsEditorDoc.h
+|   |   NormalsEditorFrc.vcxproj
+|   |   NormalsEditorFrc.vcxproj.filters
+|   |   NormalsEditorOptionsDlg.cpp
+|   |   NormalsEditorOptionsDlg.h
+|   |   NormalsSpreadsheetWnd.cpp
+|   |   NormalsSpreadsheetWnd.h
+|   |   OutputView.cpp
+|   |   OutputView.h
+|   |   PropertiesWnd.cpp
+|   |   PropertiesWnd.h
+|   |   resource.h
+|   |   StationsListWnd.cpp
+|   |   StationsListWnd.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   Version.h
+|   |   
+|   \---res
+|           ChartsToolbar.bmp
+|           chart_wnd.ico
+|           CheckList.ico
+|           MainFrameToolbar.png
+|           menuimages.bmp
+|           NormalsEditor.ico
+|           NormalsEditor.rc2
+|           Option.ico
+|           OptionIcon.bmp
+|           output_wnd.ico
+|           properties_wnd.ico
+|           spreadsheet_wnd.ico
+|           StationsListToolbar.png
+|           station_list_wnd.ico
+|           TableToolbar.bmp
+|           
++---TDate
+|   |   Resource.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   TaskBarDialog.cpp
+|   |   TaskBarDialog.h
+|   |   TDate.cpp
+|   |   TDate.h
+|   |   TDate.rc
+|   |   TDate.sln
+|   |   TDate.vcproj
+|   |   TDate.vcxproj
+|   |   TDate.vcxproj.filters
+|   |   TDateDlg.cpp
+|   |   TDateDlg.h
+|   |   
+|   \---res
+|           ico00001.ico
+|           icon1.ico
+|           RNCan.bmp
+|           TDate.ico
+|           TDate.rc2
+|           
++---TestBioSIMAPI
+|   |   appsettings.Development.json
+|   |   appsettings.json
+|   |   Location.cs
+|   |   Program.cs
+|   |   Startup.cs
+|   |   TestBioSIMAPI.csproj
+|   |   TestBioSIMAPI.sln
+|   |   
+|   +---Controllers
+|   |       BioSIMAPIController.cs
+|   |       
+|   \---Properties
+|           launchSettings.json
+|           
++---WeatherUpdater
+|   |   ExportView.cpp
+|   |   ExportView.h
+|   |   MainFrm.cpp
+|   |   MainFrm.h
+|   |   OutputView.cpp
+|   |   OutputView.h
+|   |   ProjectWnd.cpp
+|   |   ProjectWnd.h
+|   |   resource.h
+|   |   StationsListView.cpp
+|   |   StationsListView.h
+|   |   stdafx.cpp
+|   |   stdafx.h
+|   |   TaskPropertiesWnd.cpp
+|   |   TaskPropertiesWnd.h
+|   |   TaskTreeCtrl.cpp
+|   |   TaskTreeCtrl.h
+|   |   Version.h
+|   |   WeatherUpdater.cpp
+|   |   WeatherUpdater.h
+|   |   WeatherUpdater.rc
+|   |   WeatherUpdater.sln
+|   |   WeatherUpdater.vcxproj
+|   |   WeatherUpdater.vcxproj.filters
+|   |   WeatherUpdaterCmdLine.cpp
+|   |   WeatherUpdaterCmdLine.h
+|   |   WeatherUpdaterDoc.cpp
+|   |   WeatherUpdaterDoc.h
+|   |   WeatherUpdaterFrc.vcxproj
+|   |   WeatherUpdaterFrc.vcxproj.filters
+|   |   WeatherUpdaterOptionsDlg.cpp
+|   |   WeatherUpdaterOptionsDlg.h
+|   |   WUCmdLineInfo.cpp
+|   |   WUCmdLineInfo.h
+|   |   
+|   +---res
+|   |       MainFrameToolbar.png
+|   |       menu_images.png
+|   |       OptionIcon.png
+|   |       output_wnd.ico
+|   |       project_wnd.ico
+|   |       PropertiesToolBar.png
+|   |       properties_wnd.ico
+|   |       task.png
+|   |       TaskToolBar1.png
+|   |       TaskToolBar2.png
+|   |       TaskToolBar3.png
+|   |       TaskToolBar4.png
+|   |       TaskToolBar5.png
+|   |       TaskType.png
+|   |       WeatherUpdater.ico
+|   |       
+|   \---Tasks
+|           20CRv3.cpp
+|           20CRv3.h
+|           20thReanalysisProject.cpp
+|           20thReanalysisProject.h
+|           AnusplineVsBioSIM.cpp
+|           AnusplineVsBioSIM.h
+|           AppendWeather.cpp
+|           AppendWeather.h
+|           CESM1_10km.cpp
+|           CESM1_10km.h
+|           ClipWeather.cpp
+|           ClipWeather.h
+|           CompareWeather.cpp
+|           CompareWeather.h
+|           CompareWeather2.cpp
+|           CompareWeather2.h
+|           consolePipe.h
+|           ConvertDB.cpp
+|           ConvertDB.h
+|           CopyFTP.cpp
+|           CopyFTP.h
+|           CountrySelection.cpp
+|           CountrySelection.h
+|           CreateCanUSGrib.cpp
+|           CreateCanUSGrib.h
+|           CreateDailyDB.cpp
+|           CreateDailyDB.h
+|           CreateGribsList.cpp
+|           CreateGribsList.h
+|           CreateHourlyDB.cpp
+|           CreateHourlyDB.h
+|           CreateMMG.cpp
+|           CreateMMG.h
+|           CreateNormalFromGrid.cpp
+|           CreateNormalFromGrid.h
+|           CreateNormalsDB.cpp
+|           CreateNormalsDB.h
+|           CreateOURANOSNormal.cpp
+|           CreateOURANOSNormal.h
+|           CreateRadarAnimation.cpp
+|           CreateRadarAnimation.h
+|           CreateWeaGridDB.cpp
+|           CreateWeaGridDB.h
+|           CRU31Extractor.cpp
+|           CRU31Extractor.h
+|           DailyDBFromHourly.cpp
+|           DailyDBFromHourly.h
+|           EnvCanGribForecast.cpp
+|           EnvCanGribForecast.h
+|           EnvCanHourlyForecast.cpp
+|           EnvCanHourlyForecast.h
+|           EnvCanLocationMap.cpp
+|           EnvCanLocationMap.h
+|           ERA5.cpp
+|           ERA5.h
+|           GCM4.cpp
+|           GCM4.h
+|           GCM_10km.cpp
+|           GCM_10km.h
+|           HadGEM2_10km.cpp
+|           HadGEM2_10km.h
+|           HRCanUS.cpp
+|           HRCanUS.h
+|           HRDPA.cpp
+|           HRDPA.h
+|           HRDPS.cpp
+|           HRDPS.h
+|           HRRR.cpp
+|           HRRR.h
+|           IrelandCounty.cpp
+|           IrelandCounty.h
+|           MADIS.cpp
+|           MADIS.h
+|           MDDELCC.cpp
+|           MDDELCC.h
+|           MergeWeather.cpp
+|           MergeWeather.h
+|           MFFP.cpp
+|           MFFP.h
+|           MIROC_10km.cpp
+|           MIROC_10km.h
+|           mosa.h
+|           NormalDBCreator.cpp
+|           NormalDBCreator.h
+|           NormalDBFromNormal.cpp
+|           NormalDBFromNormal.h
+|           ProvinceSelection.cpp
+|           ProvinceSelection.h
+|           QualityControl.cpp
+|           QualityControl.h
+|           RCM4_25km.cpp
+|           RCM4_25km.h
+|           SolutionMesonetHourly.cpp
+|           SolutionMesonetHourly.h
+|           SOPFEU.cpp
+|           SOPFEU.h
+|           Stardex.cpp
+|           Stardex.h
+|           StateSelection.cpp
+|           StateSelection.h
+|           stdafx.cpp
+|           stdafx.h
+|           TaskBase.cpp
+|           TaskBase.h
+|           TaskFactory.cpp
+|           TaskFactory.h
+|           Tasks.vcxproj
+|           Tasks.vcxproj.filters
+|           Tasks.vcxproj.user
+|           TYNExtractor.cpp
+|           TYNExtractor.h
+|           UIACIS.cpp
+|           UIACIS.h
+|           UIBC.cpp
+|           UIBC.h
+|           UIBCSnowPillows.cpp
+|           UIBCSnowPillows.h
+|           UIBC_PAWS.cpp
+|           UIBC_PAWS.h
+|           UICIPRA.cpp
+|           UICIPRA.h
+|           UIClimaticChange.cpp
+|           UIClimaticChange.h
+|           UICMIP5.cpp
+|           UICMIP5.h
+|           UICMIP6.cpp
+|           UICMIP6.h
+|           UIEnvCanDaily.cpp
+|           UIEnvCanDaily.h
+|           UIEnvCanForecast.cpp
+|           UIEnvCanForecast.h
+|           UIEnvCanHourly.cpp
+|           UIEnvCanHourly.h
+|           UIEnvCanRadar.cpp
+|           UIEnvCanRadar.h
+|           UIGHCN.cpp
+|           UIGHCN.h
+|           UIGoogleDriveTask.cpp
+|           UIGoogleDriveTask.h
+|           UIGPCP.cpp
+|           UIGPCP.h
+|           UIGrib16daysForecast.cpp
+|           UIGrib16daysForecast.h
+|           UIGribCurrent.cpp
+|           UIGribCurrent.h
+|           UIGribForecast.cpp
+|           UIGribForecast.h
+|           UIGribHistorical.cpp
+|           UIGribHistorical.h
+|           UIGSOD.cpp
+|           UIGSOD.h
+|           UIHIRESW.cpp
+|           UIHIRESW.h
+|           UIHRDPA.cpp
+|           UIHRDPA.h
+|           UIHRDPS.cpp
+|           UIHRDPS.h
+|           UIHRRR.cpp
+|           UIHRRR.h
+|           UIISDLite.cpp
+|           UIISDLite.h
+|           UIManitoba.cpp
+|           UIManitoba.h
+|           UIMDDELCC.cpp
+|           UIMDDELCC.h
+|           UIMesoWest.cpp
+|           UIMesoWest.h
+|           UIMiscellaneous.cpp
+|           UIMiscellaneous.h
+|           UINAM.cpp
+|           UINAM.h
+|           UINEWA.cpp
+|           UINEWA.h
+|           UINewBrunswick.cpp
+|           UINewBrunswick.h
+|           UINewfoundland.cpp
+|           UINewfoundland.h
+|           UINOAAForecast.cpp
+|           UINOAAForecast.h
+|           UINovaScotia.cpp
+|           UINovaScotia.h
+|           UIOntario.cpp
+|           UIOntario.h
+|           UIOtherCountries.cpp
+|           UIOtherCountries.h
+|           UIQualityControl.cpp
+|           UIQualityControl.h
+|           UIQuebec.cpp
+|           UIQuebec.h
+|           UIRapidUpdateCycle.cpp
+|           UIRapidUpdateCycle.h
+|           UIReanalysis.cpp
+|           UIReanalysis.h
+|           UIRTMA.cpp
+|           UIRTMA.h
+|           UISaskatchewan.cpp
+|           UISaskatchewan.h
+|           UISnowTel.cpp
+|           UISnowTel.h
+|           UISolutionMesonetDaily.cpp
+|           UISolutionMesonetDaily.h
+|           UISOPFEUHourly.cpp
+|           UISOPFEUHourly.h
+|           UIUSHourly.cpp
+|           UIUSHourly.h
+|           UIWeatherFarm.cpp
+|           UIWeatherFarm.h
+|           UIWunderground.cpp
+|           UIWunderground.h
+|           ZipUnzip.cpp
+|           ZipUnzip.h
+|           
++---xls2csv
+|       xls2csv.cpp
+|       xls2csv.sln
+|       xls2csv.vcxproj
+|       xls2csv.vcxproj.filters
+|       xls2csv.vcxproj.user
+|       
+\---ZeligWeather
+    |   dllmain.cpp
+    |   resource.h
+    |   stdafx.cpp
+    |   stdafx.h
+    |   targetver.h
+    |   ZeligWeather.cpp
+    |   ZeligWeather.h
+    |   ZeligWeather.rc
+    |   ZeligWeather.sln
+    |   ZeligWeather.vcxproj
+    |   
+    \---ZeligWeatherTest
+            pch.cpp
+            pch.h
+            ZeligWeatherTest.cpp
+            ZeligWeatherTest.sln
+            ZeligWeatherTest.vcxproj
+            

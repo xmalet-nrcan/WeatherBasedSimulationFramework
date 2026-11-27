@@ -1,0 +1,30 @@
+wbs
++---lib32
++---lib64
++---msvc
+|   +---stdafx
+|   \---stdafxUI
++---src
+|   +---Basic
+|   |   +---ANN
+|   |   +---ARModel
+|   |   +---ERMsg
+|   |   +---json
+|   |   \---xml
+|   |       +---zen
+|   |       \---zenxml
+|   +---FileManager
+|   +---Geomatic
+|   +---ModelBase
+|   +---RangerLib
+|   |   +---Forest
+|   |   +---Tree
+|   |   \---Utility
+|   +---res
+|   +---Simulation
+|   \---UI
+|       \---Common
+|           +---HTMLTree
+|           \---TmplEx
+\---test
+    \---cmake
