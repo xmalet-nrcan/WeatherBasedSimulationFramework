@@ -49,13 +49,15 @@ Le travail restant se répartit en quatre blocs :
 1. **Resynchroniser** ce qui est déjà porté : la source a continué d'évoluer après l'import (29 commits sur `wbs`, 21 sur `wbsModels`, 22 sur `wbsTools` depuis le 2026-03-02). Ces changements doivent être reportés à la main, car le code cible a été reformaté et réécrit (pas de fusion Git possible).
 2. **Compléter les modèles** : 4 modèles/variantes absents, 7 fichiers `.mdl` absents, 44 `.mdl` divergents.
 3. **Porter le moteur de simulation non graphique** (`FileManager`, `Simulation`, et le reste de `Basic`/`Geomatic`/`ModelBase`) : ~80 000 lignes absentes de la cible, dont une partie à remplacer plutôt qu'à porter.
-4. **Décider du sort des applications MFC** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater`) : ~71 000 lignes d'IHM non portables en l'état.
+4. **Laisser les IHM à part** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater` IHM) : ~71 000 lignes MFC. Dans `WBSFProjects`, l'IHM est **secondaire** : elle reste pour l'instant dans le dépôt source (Windows) et pourra revenir plus tard comme module optionnel (§10, phase 6).
 
 Deux axes transverses s'ajoutent : **remplacer du code maison par des bibliothèques externes** maintenues (§7, ~61 000 lignes copiées et jusqu'à ~45 000 lignes maison en moins) et **conteneuriser** l'application (§8, image Docker Linux).
 
 Dans les quatre blocs, le critère de réussite est le même : **le code s'exécute sous Linux** et donne les mêmes résultats que la version Windows source.
 
-Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente à chaque commit amont), puis le bloc 3 module par module, et garder le bloc 4 hors du portage initial (Windows seulement, décision séparée).
+Un troisième axe transverse : **réduire le temps de build** (§9), critiqué dès les premiers développements.
+
+Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente à chaque commit amont), puis le bloc 3 module par module. Le bloc 4 reste hors du portage.
 
 ---
 
@@ -98,6 +100,8 @@ Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente �
 | Installation | `CopyInstall.bat` | règles `install()` dans `CMakeLists.txt` racine → `package/` |
 
 Toute pièce portée doit entrer dans ce cadre : pas de `.vcxproj`, pas de MFC, dépendances via vcpkg, tests GoogleTest **exécutés sous Linux**.
+
+**`WBSFProjects` est d'abord sans IHM** : bibliothèques, `BioSIM_API`, modèles et outils en ligne de commande. L'IHM est secondaire. Elle reste à part pour l'instant (dépôt source, Windows). Si elle revient un jour dans `WBSFProjects`, ce sera comme module optionnel qui ne consomme que l'API publique (voir phase 6). Règle dès maintenant : **aucun code du noyau, des modèles ou des outils ne dépend d'une IHM**.
 
 ---
 
@@ -233,7 +237,7 @@ Fichiers `.cpp/.h` modifiés par modèle : `GypsyMoth` 9, `WesternSpruceBudworm`
 | `ZeligWeather` | 510 | DLL | absent | Porter si un consommateur existe |
 | `Azure_Weather` | 202 | DLL | absent | Vérifier l'usage. Sinon abandonner |
 | `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | **Module à part** `WBSFWeatherUpdater` (voir §5.1) : bibliothèque de tâches sans MFC + CLI ; IHM hors portage |
-| `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§9, phase 4) et une CLI |
+| `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§10, phase 4) et une CLI |
 | `BioSIM_API_CLI` | 2 238 | C++/CLI + C# | absent | Non portable (C++/CLI). Abandonner ou remplacer par une liaison Python/C |
 | `TestBioSIMAPI` | 267 | C# | remplacé par `BioSIM_APITest` | Abandonner |
 | `DailyEditor`, `HourlyEditor`, `NormalsEditor` | 18 148 | MFC | absent | Hors portage (IHM) |
@@ -386,7 +390,7 @@ Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
 | `hxGrid` (calcul distribué Windows) | — | OpenMP (à activer, voir « Objectif principal ») ou `tbb` | Parallélisme portable | Faible |
 | Messages `SYShowMessage`, `cout` dispersés (34 fichiers) | — | `spdlog` | Journalisation homogène, niveaux, sortie console (utile en conteneur, §8) | Faible |
 | `CSV` maison | ~240 | `rapidcsv` ou garder | Faible gain | Faible priorité |
-| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | Évite 48 000 lignes copiées | À décider avec la télédétection (§9, phase 3) |
+| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | Évite 48 000 lignes copiées | À décider avec la télédétection (§10, phase 3) |
 | `See5*` (absent) | 5 640 | `C5.0` GPL en dépendance externe, ou ne pas porter | Idem | À décider |
 
 ### 7.3 À garder (pas de remplacement recommandé maintenant)
@@ -451,7 +455,76 @@ La conteneurisation renforce l'objectif Linux : une image qui fonctionne prouve 
 
 ---
 
-## 9. Plan de travail par phases
+## 9. Réduire le temps de build
+
+Le temps de build a été critiqué dès les premiers développements. L'analyse de `WBSFProjects` montre plusieurs causes, dont certaines se corrigent en quelques heures.
+
+### 9.1 Causes identifiées
+
+| Cause | Constat dans `WBSFProjects` | Impact estimé |
+|---|---|---|
+| **Build non parallèle par défaut** | Les presets Linux utilisent `Unix Makefiles` et les `buildPresets` n'ont pas de `jobs` : `cmake --build --preset linux-release` lance `make` **sur un seul cœur**. Côté Windows, plus de `/MP` (présent dans la source) ni de `/m` pour MSBuild | Très élevé : facteur 4–16 selon la machine |
+| **Dépendances vcpkg compilées depuis les sources** | 21 dépendances, dont `gdal` avec toutes ses fonctionnalités par défaut (PROJ, GEOS, curl, SQLite, TIFF, PNG, JPEG…) et une vingtaine de bibliothèques Boost | Très élevé au premier build et en CI (souvent plus d'une heure) |
+| **Debug + Release pour chaque dépendance** | Le triplet par défaut (`x64-linux`, `x64-windows`) compile chaque dépendance deux fois | Double le temps des dépendances |
+| **Cache binaire vcpkg non configuré explicitement en CI** | `lukka/run-vcpkg@v11` sans `VCPKG_BINARY_SOURCES` : rien ne garantit la réutilisation des dépendances d'un run à l'autre | Élevé en CI |
+| **En-têtes lourds inclus partout** | `ModelBased/BioSIMModelBase.h`, inclus par chaque modèle (189 fichiers `.cpp`), tire 32 en-têtes du projet (~14 600 lignes) et 12 en-têtes Boost lourds (`boost/thread.hpp`, `boost/archive/text_iarchive.hpp`, `boost/serialization/export.hpp`, `boost/bimap.hpp`, `boost/multi_array.hpp`…). `WeatherBased/WeatherStation.h` seul en tire 21 et 10 | Élevé : coût répété ~190 fois |
+| **Aucun en-tête précompilé ni build unitaire** | Pas de `target_precompile_headers` ni `CMAKE_UNITY_BUILD` | Élevé |
+| **Beaucoup d'éditions de liens** | 102 bibliothèques partagées (une par modèle) liées avec l'éditeur de liens par défaut (GNU `ld`) | Moyen, élevé en Debug |
+| **Code compilé inutilement** | `file(GLOB_RECURSE *.cpp)` dans `WBSF/src/Basic` compile aussi `muparser/muParserTest.cpp` (1 782 l.) et `muParserDLL.cpp` (1 273 l.), et ~61 000 lignes de sources tierces copiées (§7.1) | Moyen |
+| **Tout est reconstruit** | Pas d'option pour ne construire que le noyau, ou quelques modèles, ou sans tests | Moyen (développement quotidien) |
+| **Pas de cache de compilation** | Ni `ccache` ni `sccache` | Élevé pour les rebuilds et en CI |
+
+Dans le dépôt source (`WeatherBasedSimulationFramework`), les causes sont similaires : 112 `.vcxproj` de modèles, `dlib` compilé par `ExternalProject_Add`, archives `.7z` à extraire. Le portage vers `WBSFProjects` est l'occasion de les régler une fois pour toutes.
+
+### 9.2 Mesures, par ordre de rentabilité
+
+**Gains rapides (quelques heures chacun, phase 0) :**
+
+| # | Mesure | Détail |
+|---|---|---|
+| B1 | **Build parallèle** | Générateur `Ninja` dans les presets Linux (parallèle par défaut) ; ou `"jobs"` dans les `buildPresets` / `CMAKE_BUILD_PARALLEL_LEVEL`. Windows : réactiver `/MP` et passer `/m` à MSBuild (`nativeToolOptions`), ou utiliser Ninja avec MSVC |
+| B2 | **Triplets « release seulement »** | `x64-linux-release` / `x64-windows-release` (ou triplet maison avec `VCPKG_BUILD_TYPE release`) pour les presets Release et la CI : dépendances compilées une seule fois |
+| B3 | **Cache binaire vcpkg** | En CI : `VCPKG_BINARY_SOURCES` vers le cache GitHub Actions ou un flux NuGet/registre de paquets. En local : cache par défaut de vcpkg, partageable sur un disque réseau. Les dépendances ne sont recompilées que si `vcpkg.json` ou la baseline changent |
+| B4 | **Réduire les fonctionnalités de GDAL** | `"default-features": false` et liste explicite des fonctionnalités réellement utilisées (à établir : GeoTIFF, GRIB, PROJ, NetCDF pour WeatherUpdater, curl si besoin réseau) |
+| B5 | **Cache de compilation** | `CMAKE_CXX_COMPILER_LAUNCHER=ccache` (Linux) ou `sccache` (Linux et Windows), avec cache persistant en CI |
+| B6 | **Éditeur de liens rapide** | `mold` ou `lld` sous Linux (`CMAKE_LINKER_TYPE` avec CMake ≥ 3.29, ou `-fuse-ld=`). Gain important sur les 102 bibliothèques des modèles |
+| B7 | **Image Docker de développement avec dépendances préinstallées** | L'étape `build` (§8.2) met les dépendances vcpkg dans une couche séparée, invalidée seulement quand `vcpkg.json` change. Un développeur ou la CI part d'une image où tout est déjà compilé |
+
+**Gains structurels (quelques jours, phases 1 à 3) :**
+
+| # | Mesure | Détail |
+|---|---|---|
+| B8 | **Mesurer avant d'optimiser** | `-ftime-trace` (Clang) + ClangBuildAnalyzer, ou `ninja -d stats` / `.ninja_log`, pour identifier les fichiers et en-têtes les plus coûteux |
+| B9 | **En-têtes précompilés** | `target_precompile_headers` sur `WBSFBasic`, `WBSFModelBased`, `WBSFWeatherBased`, et un PCH commun aux modèles (`REUSE_FROM`) contenant `BioSIMModelBase.h`, les en-têtes standard et Boost les plus utilisés |
+| B10 | **Hygiène des en-têtes** | Retirer `boost/thread.hpp` (→ `std::mutex`/`std::thread`), sortir `boost/archive/*` et `boost/serialization/export.hpp` des en-têtes publics (les garder dans les `.cpp`), déclarations anticipées, `include-what-you-use`. Objectif : que `BioSIMModelBase.h` n'impose plus la sérialisation Boost à chaque modèle |
+| B11 | **Build unitaire (*unity build*)** | `CMAKE_UNITY_BUILD` sur les bibliothèques du noyau (145 fichiers `.cpp`), après correction des collisions de noms statiques/anonymes |
+| B12 | **Options de build** | `WBSF_BUILD_MODELS`, `WBSF_MODELS` (liste de modèles à construire), `WBSF_BUILD_TESTS`, `WBSF_BUILD_TOOLS`, `WBSF_BUILD_WEATHERUPDATER`, `WBSF_BUILD_GUI` (désactivée). Presets de développement dédiés (ex. `linux-dev-core` : noyau + tests seulement) |
+| B13 | **Moins de code à compiler** | Supprimer les sources tierces copiées (§7.1) et ne plus compiler les fichiers de test/DLL de `muparser` ; remplacer `file(GLOB_RECURSE)` par des listes explicites |
+| B14 | **Informations de débogage plus légères** | En Debug Linux : `-gsplit-dwarf` (et `-g1` pour les dépendances). Préférer `RelWithDebInfo` au quotidien |
+
+**Organisation de la CI :**
+
+| # | Mesure | Détail |
+|---|---|---|
+| B15 | Cache des dépendances et du compilateur | B3 + B5 obligatoires dans `.github/workflows/cmake.yml` |
+| B16 | Linux en premier | Le job Linux (plateforme de référence) donne le verdict rapide. Le job Windows peut tourner en parallèle, sans bloquer le retour Linux |
+| B17 | Tests par niveaux | Tests unitaires rapides à chaque PR ; tests de non-régression de tous les modèles et tests dans l'image Docker sur `main` ou chaque nuit, si leur durée devient gênante |
+
+### 9.3 Objectifs à mesurer
+
+À la tâche 0.10, mesurer trois durées de référence, puis les suivre en CI :
+
+| Durée | Description |
+|---|---|
+| Build à froid des dépendances | Machine propre, sans cache vcpkg |
+| Build à froid du projet | Dépendances en cache, projet complet |
+| Rebuild incrémental | Modification d'un seul fichier `.cpp` d'un modèle, puis d'un en-tête du noyau (`UtilStd.h`) |
+
+Cibles indicatives après B1–B7 : dépendances servies par le cache en CI (quelques minutes au lieu de dizaines), rebuild incrémental d'un modèle en quelques secondes.
+
+---
+
+## 10. Plan de travail par phases
 
 Règles communes à chaque phase :
 
@@ -473,6 +546,8 @@ Règles communes à chaque phase :
 | 0.7 | Mettre en place l'environnement Linux de référence : premier `Dockerfile` (étape `build`, §8.2) et `.devcontainer/` Ubuntu LTS avec GCC, Clang, vcpkg et les outils de build | Environnement reproductible, base de la future image |
 | 0.8 | Renforcer la CI Linux : build GCC **et** Clang, `ctest` obligatoire, build Debug avec AddressSanitizer/UBSan, contrôle de la casse des `#include` | Workflow CI mis à jour |
 | 0.9 | Produire les **sorties de référence** sous Windows avec la version source (projets et modèles de test), pour comparaison avec les sorties Linux | Jeu de données de référence |
+| 0.10 | Mesurer les durées de build de référence (§9.3) | Tableau des durées, suivi en CI |
+| 0.11 | Appliquer les gains rapides de build B1–B7 (§9.2) : build parallèle/Ninja, triplets release, cache binaire vcpkg, fonctionnalités GDAL réduites, ccache/sccache, mold/lld | Presets et CI mis à jour, nouvelles durées mesurées |
 
 ### Phase 1 — Resynchroniser le noyau déjà porté
 
@@ -522,6 +597,7 @@ Remplacements de code maison déjà porté (§7.2), chacun dans sa PR avec test 
 | 3.3 | `mpfit` → `gsl` (`gsl_multifit_nlinear`) |
 | 3.4 | `ShapeFile*` + `Dbf3` → GDAL/OGR |
 | 3.5 | Journalisation `SYShowMessage`/`cout` → `spdlog` |
+| 3.6 | Gains de build structurels B8–B14 (§9.2) : mesure, PCH, hygiène des en-têtes (`BioSIMModelBase.h`, `WeatherStation.h`), build unitaire, options de build. Peut commencer dès la phase 1 |
 
 Ajouts vcpkg attendus : voir §7.4.
 
@@ -570,13 +646,26 @@ Peut démarrer dès que les dépendances de la phase 3 utilisées par les tâche
 
 Critère de fin : sous Linux, la CLI met à jour une base météo de test à partir de réponses enregistrées, et les tâches réelles prioritaires tournent dans l'image dédiée.
 
-### Phase 6 — IHM *(hors portage initial — décision requise)*
+### Phase 6 — IHM *(secondaire, reste à part pour l'instant)*
 
-`wbs/src/UI` (243 fichiers, 71 270 l.), `BioSIM`, `WeatherUpdater` (IHM), les éditeurs et `MatchStations` reposent sur MFC et `UltimateGrid`. Trois options :
+`wbs/src/UI` (243 fichiers, 71 270 l.), `BioSIM`, `WeatherUpdater` (IHM), les éditeurs et `MatchStations` reposent sur MFC et `UltimateGrid`.
 
-1. **Garder les IHM Windows** dans le dépôt source, en les faisant consommer les bibliothèques de `WBSFProjects` (recommandé à court terme) ;
-2. réécrire en Qt (multiplateforme, coût élevé) ;
-3. remplacer par une IHM web au-dessus de `BioSIM_API`.
+**Décision pour le portage : l'IHM reste à part.**
+
+- Les IHM MFC restent dans `WeatherBasedSimulationFramework`, telles quelles, pour les utilisateurs Windows. Aucun travail de portage n'est prévu sur elles.
+- `WBSFProjects` ne contient aucune IHM. Le build, la CI, les tests et les images Docker n'en dépendent pas.
+- Pour préparer un retour éventuel, le portage garde des frontières propres : toute la logique (projets BioSIM, exécution, exports, tâches WeatherUpdater) passe par les bibliothèques et `BioSIM_API`, jamais par du code d'IHM.
+
+**Plus tard (hors plan chiffré)**, si une IHM doit revenir dans `WBSFProjects` :
+
+| Règle | Détail |
+|---|---|
+| Module optionnel | Répertoire `WBSFGui/`, option CMake `WBSF_BUILD_GUI` **désactivée par défaut** |
+| Dépendances | Uniquement l'API publique (`BioSIM_API`, bibliothèques WBSF). Aucune logique métier dans l'IHM |
+| Technologie | À décider : Qt (application de bureau Windows/Linux) ou IHM web au-dessus d'un service (s'accorde avec la conteneurisation, §8) |
+| CI | Job séparé, qui ne bloque pas le build principal |
+
+Option intermédiaire possible : faire consommer aux IHM MFC du dépôt source les bibliothèques de `WBSFProjects`. Coût non négligeable (types `CString`, ressources). À évaluer seulement si les deux bases de code doivent cohabiter longtemps.
 
 ### Phase 7 — Données d'exécution et installation
 
@@ -611,31 +700,32 @@ Critère de fin : `docker run` sur un jeu de données de test monté en volume p
 
 ---
 
-## 10. Séquencement et effort indicatif
+## 11. Séquencement et effort indicatif
 
 Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce sont des ordres de grandeur à réviser après la phase 0.
 
 | Phase | Effort | Dépend de | Parallélisable |
 |---|---:|---|---|
-| 0 — Préparation (dont environnement et CI Linux) | 5–8 | — | — |
+| 0 — Préparation (dont environnement, CI Linux et gains rapides de build) | 8–12 | — | — |
 | 1 — Resynchronisation noyau + résidus Windows + ports vcpkg (§7.1) | 12–17 | 0 | avec 2 |
 | 2 — Modèles | 10–15 | 0, 1 (pour `ModelBase`) | avec 1 |
 | 3 — Compléter Basic/Geomatic/ModelBase + remplacements §7.2 | 25–40 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
 | 4 — FileManager + Simulation | 40–60 | 3 (pour 4.5 et 4.7) | lots 4.4, 4.6, 4.7 entre eux |
 | 5 — Outils CLI (hors WeatherUpdater) | 10–15 | 3 | — |
 | 5bis — Module `WBSFWeatherUpdater` | 40–60 (cohérent avec les étapes 0–9 du plan WeatherUpdater, 39–60 j ; à réviser car ce plan ne visait pas Linux) | 3 (dépendances des tâches) | avec 4 |
-| 6 — IHM | décision ; réécriture ≥ 100 | 4 | — |
+| 3.6 — Temps de build (B8–B14) | 5–8 | 0.11 | avec 1, 2, 3 |
+| 6 — IHM | hors plan : reste à part (dépôt source) | — | — |
 | 7 — Données et installation | 3–5 | 2, 4.5 | — |
 | 8 — Conteneurisation | 5–8 | 0.7, 4, 7 | squelette dès la phase 0 |
 | 9 — Bascule | 3–5 | toutes | — |
-| **Total hors IHM et WeatherUpdater** | **≈ 115–175** | | |
-| **Total avec le module `WBSFWeatherUpdater`** | **≈ 155–235** | | |
+| **Total hors IHM et WeatherUpdater** | **≈ 120–185** | | |
+| **Total avec le module `WBSFWeatherUpdater`** | **≈ 160–245** | | |
 
-Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la phase 6 étant décidée séparément. Les remplacements par des bibliothèques externes (§7) réduisent le volume à porter en phases 3 et 4 : ils sont comptés dans les estimations ci-dessus.
+Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la phase 6 (IHM) restant à part. Les remplacements par des bibliothèques externes (§7) réduisent le volume à porter en phases 3 et 4 : ils sont comptés dans les estimations ci-dessus.
 
 ---
 
-## 11. Risques et mesures
+## 12. Risques et mesures
 
 | Risque | Mesure |
 |---|---|
@@ -652,16 +742,20 @@ Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la 
 | Licences des bibliothèques ajoutées (ex. `C5.0`/`See5` en GPL) incompatibles avec la licence MIT du projet | Vérifier la licence avant tout ajout ; préférer MIT/BSD/Apache |
 | Image Docker trop lourde (GDAL, PROJ) ou build trop long | Image multi-étapes, cache binaire vcpkg, suivi de la taille en CI |
 | Chemins ou écritures codés en dur qui cassent en conteneur (lecture seule, non root) | Exigences §8.1 vérifiées par le test de bout en bout dans l'image |
+| Le temps de build redevient trop long à mesure que le code porté s'ajoute | Durées suivies en CI (§9.3) ; toute PR qui les dégrade nettement est justifiée ou corrigée |
+| Du code d'IHM ou une dépendance à l'IHM se glisse dans le noyau | Règle « aucune dépendance à une IHM » (§2) vérifiée en revue ; `WBSF_BUILD_GUI` désactivée par défaut |
 
 ---
 
-## 12. Définition de « terminé » (par PR)
+## 13. Définition de « terminé » (par PR)
 
 - **Le code porté s'exécute sous Linux** : build `linux-release` vert et `ctest` vert sous Linux (GCC et Clang). Pour un modèle, le `.so` est chargé et exécuté par `BioSIM_APITest`.
 - Sorties Linux conformes aux sorties de référence Windows, à la tolérance définie près.
 - Build `vs2022` non cassé.
 - Aucune nouvelle inclusion MFC/Win32 hors bloc `#ifdef _WIN32` justifié.
 - Aucune nouvelle source tierce copiée dans le dépôt : toute dépendance passe par `vcpkg.json`. Aucun code maison ajouté là où une bibliothèque de §7 convient.
+- Pas de dégradation notable du temps de build (§9.3). Pas de nouvel en-tête lourd (Boost, GDAL) dans un en-tête public sans justification.
+- Aucune dépendance vers une IHM.
 - Compatible conteneur (§8.1) : chemins configurables, aucune écriture hors des répertoires de sortie, journaux sur `stdout`/`stderr`, code de sortie fiable.
 - Fichiers touchés en UTF-8, formatés avec `.clang-format`, inclusions à la bonne casse.
 - Commit amont de référence cité dans la description de PR pour chaque fichier porté ou resynchronisé.
