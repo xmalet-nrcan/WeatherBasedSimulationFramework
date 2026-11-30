@@ -49,7 +49,7 @@ Exigences qui en découlent, applicables à tout le plan :
 | **Linux d'abord** | Le développement et la validation se font sous Linux (Ubuntu LTS, GCC et Clang). Les presets `linux-debug` et `linux-release` sont les références |
 | **Exécution réelle, pas seulement compilation** | Les tests `ctest` (`WBSFTest`, `BioSIM_APITest`) tournent sous Linux en CI. Chaque modèle porté est chargé comme `.so` et exécuté sur des données de test |
 | **Aucune API Windows** | Pas de MFC, Win32, COM, registre, `.rc`, `TCHAR`/`_T()`, `CString`. Code standard C++20, Boost, GDAL. Un `#ifdef _WIN32` n'est admis que s'il fournit aussi le chemin Linux |
-| **Système de fichiers Linux** | Chemins construits avec `std::filesystem` (pas de `\\` en dur), respect de la casse des fichiers et des `#include`, noms sans espaces |
+| **Système de fichiers Linux** | Chemins construits avec `std::filesystem` (pas de `\\` en dur), casse exacte pour les fichiers sources et les `#include`, noms sans espaces. Les fichiers de données d'un projet (bases météo, entrées…) sont cherchés **sans tenir compte de la casse** (voir [lot 4.1](#lot-4-1)) |
 | **Pas de binaires Windows en dur** | Pas de `.exe` ni de `.dll` codés en dur. Bibliothèques des modèles en `.so`. Outils externes appelés par leur nom Linux ou remplacés par l'API équivalente (GDAL, libcurl) |
 | **Résultats identiques** | Les sorties Linux sont comparées aux sorties de référence de la version Windows source, avec une tolérance numérique définie |
 | **Installation Linux** | `cmake --install` produit sous Linux un paquet utilisable : `.so` des modèles, `.mdl`, données (`Layers`, `Palette`), `proj.db` |
@@ -417,6 +417,7 @@ Oui : une bonne partie du code maison ou copié dans le dépôt peut être rempl
 Principes :
 
 - **Ne pas porter puis remplacer** : quand un fichier absent de la cible a un équivalent en bibliothèque, on passe directement à la bibliothèque.
+- **La bibliothèque standard d'abord** : à fonctionnalité égale, utiliser `std::` (`std::filesystem`, `std::chrono`, `<random>`, `std::thread`…) plutôt qu'une dépendance externe. Objectif : le moins de dépendances possible.
 - **Une dépendance par besoin** : deux bibliothèques JSON ou deux parseurs de ligne de commande, c'est une de trop.
 - **Toute dépendance passe par `vcpkg.json`** : plus de copie de sources tierces dans `WBSF/src/Basic`.
 - **Remplacement derrière une interface existante** quand le type est très utilisé, pour limiter la taille des PR.
@@ -453,6 +454,7 @@ Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
 | `ZIP` (absent de la cible) | 712 | `minizip-ng` ou `libzip` | Ne pas porter le code maison | Faible |
 | `gzip` | 89 | `boost-iostreams` (déjà présent) ou `zlib` | Simplification | Faible |
 | `Rijndael` (AES maison, absent) | 1 577 | `openssl` (ou `libsodium`) | Chiffrement maintenu et audité | Faible. Ne jamais garder une crypto maison |
+| `FileManager/*` (gestion des répertoires d'un projet BioSIM, absent) | 2 985 | `std::filesystem` (aucune dépendance ajoutée) + petit module réécrit (voir [lot 4.1](#lot-4-1)) | Plus de MFC (`UtilWin::GetFilesList`), de `\\` en dur, de `__time64_t` ni de registre | Faible |
 | `Timer.h` (minuteur Win32, absent) | 447 | `std::chrono` / `boost-timer` (déjà présent) | Plus de Win32 | Nul |
 | `TimeZones` + `cctz` + `bin/zoneinfo` | 384 + 4,1 MB | `std::chrono` C++20 (`tzdb`, GCC ≥ 14) ou `date` (H. Hinnant) | Données tz système, plus de `zoneinfo` livré | Faible |
 | `units.hpp` (Calum Grant 2007, absent) | 1 170 | `mp-units` ou `units` (nholthaus), ou supprimer si peu utilisé | Bibliothèque maintenue | Faible |
@@ -705,11 +707,11 @@ Ajouts vcpkg attendus : voir [sect. 7.4](#sect-7-4).
 
 ### Phase 4 — Moteur de simulation sans GUI (`FileManager` + `Simulation`)
 
-Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 LOC) et `WBSFSimulation` (53 fichiers, 34 217 LOC), dans cet ordre :
+Créer deux bibliothèques : `WBSFFileManager` (réécrit, voir [lot 4.1](#lot-4-1) ; source : 30 fichiers, 3 015 LOC) et `WBSFSimulation` (53 fichiers, 34 217 LOC), dans cet ordre :
 
 | Lot | Contenu | Dépendances |
 |---|---|---|
-| <a id="task-4-1"></a>4.1 | `FileManager/*` (gestionnaires de répertoires) | `Basic` |
+| <a id="task-4-1"></a>4.1 | `FileManager` **réécrit** sur `std::filesystem` (voir [lot 4.1](#lot-4-1)) | `Basic`, `WeatherBased`, `ModelBased` |
 | <a id="task-4-2"></a>4.2 | Socle d'exécution : `Executable`, `ExecutableFactory`, `ExecutableGroup`, `DBBase`, `Result`, `SectionData`, `BioSIMProject`, `LoadStaticData` | 4.1 |
 | <a id="task-4-3"></a>4.3 | Exécutions de base : `WeatherGeneration`, `ModelExecution`, `Export`, `CopyExport`, `ImportData`, `MergeExecutable`, `Script` | 4.2, `WeatherBased` |
 | <a id="task-4-4"></a>4.4 | Analyses : `Analysis`, `FunctionAnalysis`, `WGInputAnalysis`, `MonthlyMeanGrid`, `Graph` (partie données seulement) | 4.3 |
@@ -718,6 +720,40 @@ Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 LOC) et `WBSF
 | <a id="task-4-7"></a>4.7 | Dispersion : `Dispersal`, `ATM` (6 020 LOC, `cctz` → `std::chrono`) puis `WSBDispersal` ([phase 2](#phase-2)) | 4.3 |
 | <a id="task-4-8"></a>4.8 | `Simulation/WeatherUpdater` (lance la CLI du module `WBSFWeatherUpdater`, chemin configurable au lieu du registre) | [sect. 5.1](#sect-5-1) |
 | <a id="task-4-9"></a>4.9 | CLI `BioSIM` sans GUI : charger un projet BioSIM et l'exécuter | 4.2–4.7 |
+
+<a id="lot-4-1"></a>
+
+#### Lot 4.1 — Réécrire `FileManager` sur `std::filesystem`
+
+`FileManager` n'est pas porté tel quel : il est réécrit en un petit module qui n'utilise que la bibliothèque standard (`std::filesystem`), **sans aucune dépendance ajoutée**.
+
+Utilisateurs dans la source : `Simulation` (16 fichiers l'incluent, 36 utilisent `CFileManager`), les GUI MFC, et une inclusion morte dans `BioSIM_API`. Les bibliothèques de base et les modèles ne l'utilisent pas.
+
+**Opérations sur les fichiers → `std::filesystem` :**
+
+| Code actuel | Remplacement |
+|---|---|
+| `GetFilesList(ext)`, `UtilWin::GetFilesList` (MFC) | `std::filesystem::directory_iterator` + filtre d'extension |
+| `DeleteFile`, `RenameFile`, `CopyFile`, `FileExists` | `std::filesystem::remove`, `rename`, `copy_file`, `exists` |
+| `GetLastUpdate` / `GetFileStamp` (`__time64_t`) | `std::filesystem::last_write_time` (`file_time_type`) |
+| Chaînes concaténées avec `"Weather\\"`, `IsPathEndOk`, `GetCleanPath` | `std::filesystem::path` et l'opérateur `/` |
+| `VerifieOrCreateDir`, `CreateDefaultDirectories` | `std::filesystem::create_directories` |
+
+**Logique BioSIM conservée, mais simplifiée :**
+
+| Élément | Décision |
+|---|---|
+| 13 sous-classes (`CDailyDirectoryManager`, `CNormalsDirectoryManager`, …) qui ne fixent qu'un sous-répertoire et une extension | Une seule classe générique configurée par une table `{type, sous-répertoire, extensions, chemin local, chemins globaux}`. Cas particuliers (création/ouverture des bases météo, extension par modèle pour `ModelInput` et `PVD`) en petites fonctions |
+| Ordre de recherche : projet, puis liste de répertoires globaux séparés par `\|` | Conservé. Liste stockée en `std::vector<std::filesystem::path>` |
+| **Recherche de fichiers et d'extensions** | **Insensible à la casse** sur toutes les plateformes : `Daily.CSV`, `daily.csv` et `DAILY.csv` sont trouvés de la même façon. Comparaison par une fonction utilitaire unique (minuscules ASCII/UTF-8) sur le nom et l'extension lors du parcours `directory_iterator`. Si deux fichiers ne diffèrent que par la casse dans un même répertoire, retourner une erreur explicite plutôt qu'en choisir un au hasard |
+| Singleton `GetFM()` / `CFileManager::GetInstance()` | Supprimé. Une instance est créée par projet et passée par référence (c'est déjà la signature des `Execute(...)` de `Simulation`) |
+| Valeurs par défaut lues dans le registre Windows (`LoadDefaultFileManager`) | Fichier de configuration du projet + variables d'environnement (`WBSF_WEATHER_PATH`…), cohérent avec la [sect. 8.1](#sect-8-1) |
+| `GetLastWeatherUpdate`, `GetLastModelUpdate` | Conservés, sur `last_write_time` |
+| Chaînes de ressources (`WeatherBasedSimulationString.h`) | Constantes ou messages `ERMsg` |
+
+Tests GoogleTest à écrire avec le module : recherche locale puis globale, recherche insensible à la casse (y compris le cas ambigu), extension par modèle, détection de mise à jour, création des répertoires par défaut dans un répertoire temporaire.
+
+Résultat attendu : de +/-3 000 LOC à quelques centaines, aucune API Windows, aucune dépendance externe.
 
 Points d'attention : séparer la logique de `Graph`, `Mapping` et des exports des dépendances MFC ; supprimer les `#include` de ressources (`WeatherBasedSimulationString.h`, `.rc`) en remplaçant les chaînes de ressources par des constantes ou un catalogue de messages.
 
