@@ -8,6 +8,36 @@
 
 ---
 
+## Objectif principal : un code qui s'exécute sous Linux
+
+> **Le but du portage est que le code de `WBSFProjects` compile, s'exécute et donne des résultats corrects sous Linux.**
+> Compiler sous Linux ne suffit pas : chaque bibliothèque, modèle et outil porté doit être **exécuté et testé sous Linux**.
+> Windows reste supporté (preset `vs2022`), mais comme plateforme secondaire : une pièce qui ne fonctionne que sous Windows n'est pas considérée comme portée.
+
+Exigences qui en découlent, applicables à tout le plan :
+
+| Exigence | Ce que cela implique concrètement |
+|---|---|
+| **Linux d'abord** | Le développement et la validation se font sous Linux (Ubuntu LTS, GCC et Clang). Les presets `linux-debug` et `linux-release` sont les références |
+| **Exécution réelle, pas seulement compilation** | Les tests `ctest` (`WBSFTest`, `BioSIM_APITest`) tournent sous Linux en CI. Chaque modèle porté est chargé comme `.so` et exécuté sur des données de test |
+| **Aucune API Windows** | Pas de MFC, Win32, COM, registre, `.rc`, `TCHAR`/`_T()`, `CString`. Code standard C++20, Boost, GDAL. Un `#ifdef _WIN32` n'est admis que s'il fournit aussi le chemin Linux |
+| **Système de fichiers Linux** | Chemins construits avec `std::filesystem` (pas de `\\` en dur), respect de la casse des fichiers et des `#include`, noms sans espaces |
+| **Pas de binaires Windows en dur** | Pas de `.exe` ni de `.dll` codés en dur. Bibliothèques des modèles en `.so`. Outils externes appelés par leur nom Linux ou remplacés par l'API équivalente (GDAL, libcurl) |
+| **Résultats identiques** | Les sorties Linux sont comparées aux sorties de référence de la version Windows source, avec une tolérance numérique définie |
+| **Installation Linux** | `cmake --install` produit sous Linux un paquet utilisable : `.so` des modèles, `.mdl`, données (`Layers`, `Palette`), `proj.db` |
+
+Résidus Windows **déjà présents dans la cible**, à corriger pour que le code tourne réellement sous Linux (tâche 1.4) :
+
+| Fichier cible | Problème |
+|---|---|
+| `WBSF/src/ModelBased/Model.cpp` | `CModel::EXTENTION = ".dll"` et recherche de `".dll"` dans le nom de bibliothèque. Sous Linux, les modèles sont des `.so` (préfixe `lib` possible) |
+| `WBSF/src/Basic/GeoBasic.cpp` | appel de `GDALBuildVRT.exe` → utiliser `GDALBuildVRT()` de l'API GDAL |
+| `WBSF/src/Basic/CallcURL.cpp`, `WBSF/src/Basic/Location.cpp` | appel de `curl.exe` / `External\\curl.exe` → libcurl (vcpkg) ou `curl` système |
+| `WBSF/src/**/*.cpp` | 18 chaînes littérales contenant des chemins avec `\\` |
+| `WBSF/src/Basic/UtilStd.cpp` | `WinExecWait` (nom et options Windows : `bShow`, console) à revoir pour un usage Linux |
+
+---
+
 ## 0. Résumé
 
 `WBSFProjects` est déjà un portage partiel et avancé : le **noyau de calcul** (bibliothèques `WBSFBasic`, `WBSFGeomatic`, `WBSFModelBased`, `WBSFWeatherBased`), **l'API `BioSIM_API`** et **la quasi-totalité des modèles** compilent sous Linux et Windows avec CMake + vcpkg, avec une CI (Windows 2022 + Ubuntu) et des tests de non-régression des modèles.
@@ -18,6 +48,8 @@ Le travail restant se répartit en quatre blocs :
 2. **Compléter les modèles** : 4 modèles/variantes absents, 7 fichiers `.mdl` absents, 44 `.mdl` divergents.
 3. **Porter le moteur de simulation non graphique** (`FileManager`, `Simulation`, et le reste de `Basic`/`Geomatic`/`ModelBase`) : ~80 000 lignes absentes de la cible, dont une partie à remplacer plutôt qu'à porter.
 4. **Décider du sort des applications MFC** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater`) : ~71 000 lignes d'IHM non portables en l'état.
+
+Dans les quatre blocs, le critère de réussite est le même : **le code s'exécute sous Linux** et donne les mêmes résultats que la version Windows source.
 
 Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente à chaque commit amont), puis le bloc 3 module par module, et garder le bloc 4 hors du portage initial (Windows seulement, décision séparée).
 
@@ -61,7 +93,7 @@ Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente �
 | CI | badge GitHub Actions (Windows) | `.github/workflows/cmake.yml` : matrice `windows-2022` / `ubuntu-latest`, build + `ctest` |
 | Installation | `CopyInstall.bat` | règles `install()` dans `CMakeLists.txt` racine → `package/` |
 
-Toute pièce portée doit entrer dans ce cadre : pas de `.vcxproj`, pas de MFC, dépendances via vcpkg, tests GoogleTest.
+Toute pièce portée doit entrer dans ce cadre : pas de `.vcxproj`, pas de MFC, dépendances via vcpkg, tests GoogleTest **exécutés sous Linux**.
 
 ---
 
@@ -241,7 +273,8 @@ Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI
 
 Règles communes à chaque phase :
 
-- une PR par module ou par lot cohérent, CI Windows + Linux verte, `ctest` vert ;
+- **Linux est la plateforme de référence** : une pièce est portée seulement quand elle compile **et s'exécute** sous Linux (voir « Objectif principal ») ;
+- une PR par module ou par lot cohérent, CI Linux verte (`linux-release` + `ctest`), CI Windows non cassée ;
 - code porté conforme à §3.2 (pas de MFC, pas de Win32 direct, UTF-8, inclusions à la bonne casse) ;
 - chaque fichier porté consigné dans un tableau de suivi (source, commit amont de référence, PR cible).
 
@@ -255,6 +288,9 @@ Règles communes à chaque phase :
 | 0.4 | Ajouter `.clang-format` (reproduisant le style de la cible) et `.editorconfig` (UTF-8, LF) dans `WBSFProjects` | Fichiers de configuration |
 | 0.5 | Ajouter `ModelExecution` au CMake ou le supprimer | Arbre `WBSFTools` cohérent |
 | 0.6 | Décider du gel des nouveaux développements dans la source, ou d'une règle « double commit » pendant la transition | Règle d'équipe écrite |
+| 0.7 | Mettre en place l'environnement Linux de référence : image Docker ou conteneur de développement Ubuntu LTS avec GCC, Clang, vcpkg et les outils de build | Environnement reproductible |
+| 0.8 | Renforcer la CI Linux : build GCC **et** Clang, `ctest` obligatoire, build Debug avec AddressSanitizer/UBSan, contrôle de la casse des `#include` | Workflow CI mis à jour |
+| 0.9 | Produire les **sorties de référence** sous Windows avec la version source (projets et modèles de test), pour comparaison avec les sorties Linux | Jeu de données de référence |
 
 ### Phase 1 — Resynchroniser le noyau déjà porté
 
@@ -263,8 +299,9 @@ Règles communes à chaque phase :
 | 1.1 | Reporter dans `WBSF/src` les changements amont des fichiers listés en §3.3 (Basic, Geomatic, ModelBase), un lot par module |
 | 1.2 | Reporter les changements amont de `wbsTools/BioSIM_API` dans `WBSFTools/BioSIM_API` |
 | 1.3 | Ajouter un test GoogleTest par correction fonctionnelle reportée (recuit simulé, `INF`/`NA`, cURL, remplissage des manquants) |
+| 1.4 | Corriger les résidus Windows de la cible listés dans « Objectif principal » (`.dll`, `GDALBuildVRT.exe`, `curl.exe`, chemins avec `\\`, `WinExecWait`) |
 
-Critère de fin : chaque fichier porté correspond au commit amont de référence, sauf différences de portage documentées.
+Critère de fin : chaque fichier porté correspond au commit amont de référence, sauf différences de portage documentées, et tous les tests passent sous Linux.
 
 ### Phase 2 — Compléter et resynchroniser les modèles
 
@@ -353,8 +390,8 @@ Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce so
 
 | Phase | Effort | Dépend de | Parallélisable |
 |---|---:|---|---|
-| 0 — Préparation | 3–5 | — | — |
-| 1 — Resynchronisation noyau | 8–12 | 0 | avec 2 |
+| 0 — Préparation (dont environnement et CI Linux) | 5–8 | — | — |
+| 1 — Resynchronisation noyau + résidus Windows | 10–14 | 0 | avec 2 |
 | 2 — Modèles | 10–15 | 0, 1 (pour `ModelBase`) | avec 1 |
 | 3 — Compléter Basic/Geomatic/ModelBase | 20–30 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
 | 4 — FileManager + Simulation | 40–60 | 3 (pour 4.5 et 4.7) | lots 4.4, 4.6, 4.7 entre eux |
@@ -363,7 +400,7 @@ Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce so
 | 6 — IHM | décision ; réécriture ≥ 100 | 4 | — |
 | 7 — Données et installation | 3–5 | 2, 4.5 | — |
 | 8 — Bascule | 3–5 | toutes | — |
-| **Total hors IHM et WeatherUpdater** | **≈ 100–150** | | |
+| **Total hors IHM et WeatherUpdater** | **≈ 105–155** | | |
 
 Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8**, la phase 6 étant décidée séparément.
 
@@ -386,7 +423,9 @@ Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8**, la phase 
 
 ## 10. Définition de « terminé » (par PR)
 
-- Build vert sur `vs2022` et `linux-release` en CI ; `ctest` vert.
+- **Le code porté s'exécute sous Linux** : build `linux-release` vert et `ctest` vert sous Linux (GCC et Clang). Pour un modèle, le `.so` est chargé et exécuté par `BioSIM_APITest`.
+- Sorties Linux conformes aux sorties de référence Windows, à la tolérance définie près.
+- Build `vs2022` non cassé.
 - Aucune nouvelle inclusion MFC/Win32 hors bloc `#ifdef _WIN32` justifié.
 - Fichiers touchés en UTF-8, formatés avec `.clang-format`, inclusions à la bonne casse.
 - Commit amont de référence cité dans la description de PR pour chaque fichier porté ou resynchronisé.
