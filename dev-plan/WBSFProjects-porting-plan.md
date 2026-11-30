@@ -81,7 +81,7 @@ Le travail restant se répartit en quatre blocs :
 3. **Porter le moteur de simulation non graphique** (`FileManager`, `Simulation`, et le reste de `Basic`/`Geomatic`/`ModelBase`) : +/-80 000 lignes absentes de la cible, dont une partie à remplacer plutôt qu'à porter.
 4. **Laisser les GUI à part** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater` GUI) : +/-71 000 lignes MFC. Dans `WBSFProjects`, la GUI est **secondaire** : elle reste pour l'instant dans le dépôt source (Windows) et pourra revenir plus tard comme module optionnel ([sect. 10, phase 6](#phase-6)).
 
-Deux axes transverses s'ajoutent : **remplacer du code maison par des bibliothèques externes** maintenues ([sect. 7](#sect-7), +/-61 000 lignes copiées et jusqu'à +/-45 000 lignes maison en moins) et **conteneuriser** l'application ([sect. 8](#sect-8), image Docker Linux).
+Deux axes transverses s'ajoutent : **remplacer du code maison par des bibliothèques externes** maintenues ([sect. 7](#sect-7), +/-61 000 lignes copiées et jusqu'à +/-40 000 lignes maison en moins) et **conteneuriser** l'application ([sect. 8](#sect-8), image Docker Linux).
 
 Dans les quatre blocs, le critère de réussite est le même : **le code s'exécute sous Linux** et donne les mêmes résultats que la version Windows source.
 
@@ -362,12 +362,12 @@ Cibles CMake : `WBSFWeatherUpdaterCore` (bibliothèque), `WeatherUpdater` (CLI),
 | Utilisé par les tâches | Origine | Destination |
 |---|---|---|
 | `UI/Common/UtilWWW.h` (54 inclusions), `UtilWin.h` (10) | GUI MFC | Variantes curl → `WBSFWeatherUpdater/src/Network` sur libcurl ; utilitaires de fichiers → `Basic/UtilStd` |
-| `UI/Common/SYShowMessage.h` (58 inclusions) | GUI MFC | `ERMsg` + `CCallback` + `spdlog` ([sect. 7.2](#sect-7-2)) |
+| `UI/Common/SYShowMessage.h` (58 inclusions) | GUI MFC | `ERMsg` + `CCallback` + journal sur `std::format` ([sect. 7.2](#sect-7-2)) |
 | `Basic/FileStamp`, `Basic/ExtractLocationInfo`, `Basic/decode_html_entities_utf8` | absents de la cible | Porter dans `WBSFBasic` ([phase 3](#phase-3)) |
 | `Geomatic/TimeZones`, `ProjectionTransformation`, `ShapeFileBase`, `GDALBasic`, `GridInterpolBase`, `UniversalKriging`, `Variogram` | absents de la cible | Porter ou remplacer dans `WBSFGeomatic` ([phase 3](#phase-3) ; `TimeZones` → `std::chrono`, `GDALBasic` → `GDALDatasetEx`) |
 | `Basic/Registry`, `Basic/Timer`, `Basic/units.hpp` | Windows / remplaçables | Configuration fichier/environnement, `std::chrono`, bibliothèque d'unités ([sect. 7.2](#sect-7-2)) |
 | `Simulation/MonthlyMeanGrid`, `WeatherGeneration` (quelques tâches) | `Simulation` | Attendre la [phase 4](#phase-4), ou isoler ces tâches dans un lot tardif |
-| `7za.exe`, `WinExecWait` | binaires Windows | `minizip-ng`/`libarchive`, `boost::process` |
+| `7za.exe`, `WinExecWait` | binaires Windows | `minizip-ng` pour les ZIP (`libarchive` seulement si des archives `.7z` doivent être lues), `boost::process` (déjà présent) |
 
 Le détail du refactoring interne (déduplication des familles de tâches, découpage des gros fichiers, sécurité des identifiants) reste celui de `WeatherUpdater-refactoring-plan.md`. La seule différence : la cible n'est plus `wbsTools/WeatherUpdater` avec MFC, mais le module `WBSFWeatherUpdater` sans MFC sous Linux.
 
@@ -414,12 +414,20 @@ Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI
 
 Oui : une bonne partie du code maison ou copié dans le dépôt peut être remplacée par des bibliothèques maintenues, disponibles dans vcpkg et fonctionnant sous Linux. Gains attendus : moins de code à porter et à maintenir, corrections de sécurité et de bogues fournies par l'amont, moins de code spécifique à Windows.
 
-Principes :
+<a id="regle-dependances"></a>
 
-- **Ne pas porter puis remplacer** : quand un fichier absent de la cible a un équivalent en bibliothèque, on passe directement à la bibliothèque.
-- **La bibliothèque standard d'abord** : à fonctionnalité égale, utiliser `std::` (`std::filesystem`, `std::chrono`, `<random>`, `std::thread`…) plutôt qu'une dépendance externe. Objectif : le moins de dépendances possible.
-- **Une dépendance par besoin** : deux bibliothèques JSON ou deux parseurs de ligne de commande, c'est une de trop.
+**Règle de choix des dépendances**, dans cet ordre :
+
+1. **Bibliothèque standard C++ (`std::`) en premier** : `std::filesystem`, `std::chrono` (y compris les fuseaux horaires C++20), `std::format`, `std::thread`/`std::mutex`, `<random>`, `<algorithm>`… Aucune dépendance ajoutée.
+2. **Bibliothèque spécialisée, si elle existe déjà et remplit le rôle nécessaire**, quand `std::` ne couvre pas le besoin (algèbre linéaire, SIG, réseau, compression, cryptographie…). En priorité une bibliothèque **déjà présente** dans le projet (Boost, GDAL/OGR, GSL), sinon une bibliothèque maintenue disponible dans vcpkg.
+3. **Code maison** seulement si ni 1 ni 2 ne conviennent, ou si le code existant est propre au domaine et validé.
+
+Principes complémentaires :
+
+- **Ne pas porter puis remplacer** : quand un fichier absent de la cible a un équivalent (niveau 1 ou 2), on passe directement à cet équivalent.
+- **Une dépendance par besoin** : deux bibliothèques JSON ou deux parseurs de ligne de commande, c'est une de trop. Pas de surcouche (*wrapper*) d'une bibliothèque déjà présente.
 - **Toute dépendance passe par `vcpkg.json`** : plus de copie de sources tierces dans `WBSF/src/Basic`.
+- **Pas de dépendance déclarée sans usage** : `boost-property-tree` et `boost-interprocess` sont dans `vcpkg.json` mais utilisés par aucun fichier → à retirer (gain de temps de build aussi).
 - **Remplacement derrière une interface existante** quand le type est très utilisé, pour limiter la taille des PR.
 - **Test de non-régression avant et après** chaque remplacement (mêmes sorties, à la tolérance près).
 
@@ -433,8 +441,8 @@ Principes :
 | `json/json11.*` | 1 347 | `nlohmann-json` | Doublon JSON (5 fichiers l'utilisent) → migrer vers nlohmann et supprimer |
 | `pugixml/` (1.14) | 14 887 | `pugixml` | Même bibliothèque |
 | `muparser/` (2.3.6 dev) | 11 623 | `muparser` | Même bibliothèque. Supprimer `MUPARSER_STATIC` si le port est lié dynamiquement |
-| `tclap/` | 5 329 | `tclap` (ou `cli11`) | Garder `tclap` pour ne rien réécrire. `cli11` seulement si on refait les CLI |
-| `tortellini.hh` | 516 | `inih` (ou garder) | Un seul usage. Faible priorité |
+| `tclap/` | 5 329 | `tclap` | Garder `tclap` (déjà utilisé par 13 fichiers) : pas de second parseur |
+| `tortellini.hh` | 516 | garder tel quel | Un seul usage, en-tête unique. Pas de nouvelle dépendance |
 
 Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
 
@@ -442,28 +450,33 @@ Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
 
 ### 7.2 Code maison remplaçable par une bibliothèque (gain moyen à fort)
 
-| Code maison | Lignes | Bibliothèque proposée (port vcpkg) | Gain | Risque |
-|---|---:|---|---|---|
-| `Newmat/` (algèbre linéaire, 37 fichiers utilisateurs) | 17 211 | `eigen3` (déjà requis par `tps.hpp`) | Bibliothèque de référence, vectorisée, en-têtes seuls | Moyen : API différente, à faire derrière les appels existants |
-| `ANN/` + `ApproximateNearestNeighbor` (plus proches voisins, 20 fichiers) | 5 593 | `nanoflann` | En-têtes seuls, kd-tree maintenu | Moyen : utilisé par la génération météo (choix des stations). Tests de référence indispensables |
-| `KMeanLocal/` (k-moyennes) | 5 110 | `dlib` (`kkmeans`) ou garder | Seulement si `dlib` est adopté pour `Variogram` | Moyen. Faible priorité |
-| `mpfit/` (moindres carrés non linéaires) | 2 681 | `gsl` (déjà dans `vcpkg.json`, `gsl_multifit_nlinear`) ou `ceres` | Supprime un code C ancien | Faible à moyen |
-| `Geomatic/ShapeFile*` + `Basic/Dbf3` (lecture shapefile/DBF) | 3 727 + 1 306 | GDAL/OGR (déjà une dépendance) | Supprime un format maison redondant | Moyen : vérifier les usages dans `Location`/stations |
-| `CallcURL` + appels `curl.exe` | 368 | `curl` (libcurl) ou `cpr` | Plus de processus externe, erreurs réseau gérées | Faible |
-| `GeoBasic.cpp` : `GDALBuildVRT.exe` | — | API GDAL `GDALBuildVRT()` | Plus de processus externe | Faible |
-| `ZIP` (absent de la cible) | 712 | `minizip-ng` ou `libzip` | Ne pas porter le code maison | Faible |
-| `gzip` | 89 | `boost-iostreams` (déjà présent) ou `zlib` | Simplification | Faible |
-| `Rijndael` (AES maison, absent) | 1 577 | `openssl` (ou `libsodium`) | Chiffrement maintenu et audité | Faible. Ne jamais garder une crypto maison |
-| `FileManager/*` (gestion des répertoires d'un projet BioSIM, absent) | 2 985 | `std::filesystem` (aucune dépendance ajoutée) + petit module réécrit (voir [lot 4.1](#lot-4-1)) | Plus de MFC (`UtilWin::GetFilesList`), de `\\` en dur, de `__time64_t` ni de registre | Faible |
-| `Timer.h` (minuteur Win32, absent) | 447 | `std::chrono` / `boost-timer` (déjà présent) | Plus de Win32 | Nul |
-| `TimeZones` + `cctz` + `bin/zoneinfo` | 384 + 4,1 MB | `std::chrono` C++20 (`tzdb`, GCC ≥ 14) ou `date` (H. Hinnant) | Données tz système, plus de `zoneinfo` livré | Faible |
-| `units.hpp` (Calum Grant 2007, absent) | 1 170 | `mp-units` ou `units` (nholthaus), ou supprimer si peu utilisé | Bibliothèque maintenue | Faible |
-| `XMLite`, `zenXml`, `xml/zen*` (absents) | +/-6 800 | `pugixml` (déjà adopté) | Ne pas porter | Nul |
-| `hxGrid` (calcul distribué Windows) | — | OpenMP (à activer, voir [« Objectif principal »](#objectif)) ou `tbb` | Parallélisme portable | Faible |
-| Messages `SYShowMessage`, `cout` dispersés (34 fichiers) | — | `spdlog` | Journalisation homogène, niveaux, sortie console (utile en conteneur, [sect. 8](#sect-8)) | Faible |
-| `CSV` maison | +/-240 | `rapidcsv` ou garder | Faible gain | Faible priorité |
-| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | Évite 48 000 lignes copiées | À décider avec la télédétection ([sect. 10, phase 3](#phase-3)) |
-| `See5*` (absent) | 5 640 | `C5.0` GPL en dépendance externe, ou ne pas porter | Idem | À décider |
+Niveau : **std** = bibliothèque standard ; **présente** = bibliothèque déjà dans le projet ; **nouvelle** = bibliothèque spécialisée à ajouter ; **maison** = code existant conservé.
+
+| Code maison | LOC | Remplacement | Niveau | Gain | Risque |
+|---|---:|---|---|---|---|
+| `FileManager/*` (répertoires d'un projet BioSIM, absent) | 2 985 | `std::filesystem` + petit module réécrit (voir [lot 4.1](#lot-4-1)) | std | Plus de MFC, de `\\` en dur, de `__time64_t` ni de registre | Faible |
+| `Timer.h` (minuteur Win32, absent) | 447 | `std::chrono` | std | Plus de Win32 | Nul |
+| `TimeZones` + `cctz` + `bin/zoneinfo` | 384 + 4,1 MB | `std::chrono` C++20 (`tzdb`, GCC ≥ 14, MSVC 2019 16.10+) | std | Données tz du système, plus de `zoneinfo` livré | Faible. Repli `date` (H. Hinnant) seulement si un compilateur cible ne fournit pas `tzdb` |
+| `units.hpp` (Calum Grant 2007, absent ; 3 inclusions, dans WeatherUpdater) | 1 170 | Constantes et fonctions `constexpr` de conversion | std | Supprime 1 170 lignes pour quelques conversions | Faible. Vérifier les conversions réellement utilisées |
+| `hxGrid` (calcul distribué Windows) | — | OpenMP (option du compilateur, déjà utilisé par 31 `#pragma omp`, à activer : voir [« Objectif principal »](#objectif)) ou `std::thread` | std / compilateur | Parallélisme portable sans bibliothèque ajoutée | Faible |
+| Messages `SYShowMessage`, `cout` dispersés (34 fichiers) | — | Petit journal interne (+/-50 LOC) sur `std::format` + `std::clog`, avec niveaux, branché sur `ERMsg`/`CCallback` | std | Sortie homogène sur `stderr` (utile en conteneur, [sect. 8](#sect-8)) | Faible. `spdlog` seulement si des besoins avancés apparaissent (fichiers tournants, asynchrone) |
+| Boost remplaçable par `std::` | — | `boost/format` (3 fichiers) → `std::format` ; `boost/timer` (4) → `std::chrono` ; `boost/filesystem` (4) → `std::filesystem` ; `boost/thread` (1) → `std::thread` | std | Moins de composants Boost à compiler | Faible |
+| `XMLite`, `zenXml`, `xml/zen*` (absents) | +/-6 800 | `pugixml` | présente | Ne pas porter | Nul |
+| `mpfit/` (moindres carrés non linéaires) | 2 681 | GSL `gsl_multifit_nlinear` | présente | Supprime un code C ancien | Faible à moyen |
+| `Geomatic/ShapeFile*` + `Basic/Dbf3` (lecture shapefile/DBF) | 3 727 + 1 306 | GDAL/OGR | présente | Supprime un format maison redondant | Moyen : vérifier les usages dans `Location`/stations |
+| `GeoBasic.cpp` : `GDALBuildVRT.exe` | — | API GDAL `GDALBuildVRT()` | présente | Plus de processus externe | Faible |
+| `gzip` | 89 | `boost-iostreams` | présente | Simplification | Faible |
+| `Newmat/` (algèbre linéaire, 37 fichiers utilisateurs) | 17 211 | `eigen3` (déjà requis par `tps.hpp`) | nouvelle | Bibliothèque de référence, en-têtes seuls | Moyen : API différente, à faire derrière les appels existants |
+| `ANN/` + `ApproximateNearestNeighbor` (plus proches voisins, 20 fichiers) | 5 593 | `nanoflann` | nouvelle | En-têtes seuls, kd-tree maintenu ; `ANN` est lui-même une ancienne bibliothèque copiée | Moyen : choix des stations par la génération météo. Tests de référence indispensables |
+| `CallcURL` + appels `curl.exe` | 368 | libcurl (`curl`), sans surcouche | nouvelle (souvent déjà tirée par GDAL) | Plus de processus externe, erreurs réseau gérées | Faible |
+| `ZIP` (absent de la cible) | 712 | `minizip-ng` | nouvelle | Ne pas porter le code maison (pas d'archive ZIP dans `std::` ni dans Boost) | Faible |
+| `Rijndael` (AES maison, absent) | 1 577 | D'abord vérifier le besoin : si les identifiants sortent du XML (variables d'environnement, secrets du conteneur), aucun chiffrement n'est nécessaire. Sinon `openssl` | aucune / nouvelle | Pas de cryptographie maison | Faible. Ne jamais garder une crypto maison |
+| `KMeanLocal/` (k-moyennes) | 5 110 | garder | maison | Pas de bibliothèque existante légère qui justifie une dépendance | — |
+| `CSV` maison | +/-240 | garder | maison | Fonctionne, petit | — |
+| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | nouvelle / aucune | Évite 48 000 lignes copiées | À décider avec la télédétection ([sect. 10, phase 3](#phase-3)) |
+| `See5*` (absent) | 5 640 | `C5.0` (GPL, vérifier la compatibilité de licence) en dépendance externe, ou ne pas porter | nouvelle / aucune | Idem | À décider |
+
+Abandonnés par rapport à la première version de ce plan : `cpr` (surcouche de libcurl), `ceres` (GSL suffit), `tbb` (OpenMP ou `std::thread`), `inih` et `rapidcsv` (code existant suffisant), `spdlog` (journal sur `std::format`), `dlib` pour `KMeanLocal`, `mp-units` (constantes `constexpr`).
 
 <a id="sect-7-3"></a>
 
@@ -474,14 +487,20 @@ Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
 | `ERMsg` (358 fichiers), `CTRef` (233), `CStatistic` (161), `CRandomGenerator` (62) | Types au cœur de toute l'API et des modèles. Un remplacement (`std::expected`, `std::chrono`, `boost-accumulators`, `<random>`) toucherait des centaines de fichiers et le format des résultats. À envisager après la bascule, si besoin |
 | `SimulatedAnnealing`, équations de développement, `MTClim43`, `ARModel` | Code scientifique propre au domaine, validé par les chercheurs |
 | `Psychrometrics_SI` | Code scientifique autonome, facile à porter tel quel |
+| Boost déjà utilisé sans équivalent `std::` en C++20 : `boost/math` (35 fichiers : lois statistiques, fonctions spéciales), `boost/serialization`/`archive`, `boost/dynamic_bitset`, `boost/bimap`, `boost/multi_array`, `boost/crc`, `boost/process`, `boost/dll`, `boost/iostreams`, `boost/locale` | Bibliothèque spécialisée déjà présente qui remplit le rôle (niveau 2). `boost/algorithm/string` (9 fichiers) peut migrer peu à peu vers `std::` (C++20 `starts_with`, `<ranges>`), sans urgence |
 
 <a id="sect-7-4"></a>
 
 ### 7.4 Ajouts au `vcpkg.json`
 
-À ajouter au fil des phases : `nlohmann-json`, `pugixml`, `muparser`, `tclap`, `eigen3`, `nanoflann`, `curl`, `minizip-ng`, `openssl`, `spdlog`. Selon les décisions : `dlib`, `ceres`, `tbb`, `date`, `inih`, `rapidcsv`.
+| Action | Ports vcpkg |
+|---|---|
+| Remplacer des sources déjà copiées (aucune nouvelle bibliothèque) | `nlohmann-json`, `pugixml`, `muparser`, `tclap` |
+| Ajouter (bibliothèque spécialisée, pas d'équivalent `std::`) | `eigen3`, `nanoflann`, `curl`, `minizip-ng` |
+| Ajouter seulement si le besoin est confirmé | `openssl` (chiffrement), `dlib` (`Variogram`), `ranger`, `date` (repli `tzdb`) |
+| Retirer | `boost-property-tree`, `boost-interprocess` (inutilisés) ; `boost-format`, `boost-timer` une fois migrés vers `std::` |
 
-Le code retiré (+/-61 000 lignes copiées + jusqu’à +/-45 000 lignes maison remplacées ou non portées, hors `RangerLib` et `See5`) réduit d'autant le travail des phases [3](#phase-3) et [4](#phase-4).
+Le code retiré (+/-61 000 lignes copiées + jusqu’à +/-40 000 lignes maison remplacées ou non portées, hors `RangerLib` et `See5`) réduit d'autant le travail des phases [3](#phase-3) et [4](#phase-4).
 
 ---
 
@@ -502,7 +521,7 @@ La conteneurisation renforce l'objectif Linux : une image qui fonctionne prouve 
 | **Aucune GUI, aucune interaction** | Tout passe par la ligne de commande, l'API ou des fichiers de configuration. Aucune boîte de dialogue, aucun `std::cin` bloquant |
 | **Chemins configurables** | Répertoires des modèles, des données météo, des `Layers`, des sorties et des fichiers temporaires réglables par argument ou variable d'environnement (ex. `WBSF_MODELS_DIR`, `WBSF_DATA_DIR`, `WBSF_TMP_DIR`). `GetApplicationPath()` ne sert que de valeur par défaut |
 | **Pas d'écriture dans le répertoire d'installation** | L'image est en lecture seule. Sorties et index (`.idx` des bases météo) vont dans un volume |
-| **Journaux sur `stdout`/`stderr`** | Pas de fichier de log imposé. Niveau réglable (`spdlog`, [sect. 7.2](#sect-7-2)) |
+| **Journaux sur `stdout`/`stderr`** | Pas de fichier de log imposé. Niveau réglable (journal sur `std::format`, [sect. 7.2](#sect-7-2)) |
 | **Codes de sortie fiables** | `0` = succès, autre valeur = erreur. Nécessaire pour l'orchestration (Kubernetes, files de traitement) |
 | **Pas de processus externes cachés** | Plus de `curl.exe`, `GDALBuildVRT.exe` : API GDAL et libcurl ([sect. 7.2](#sect-7-2)) |
 | **Données GDAL/PROJ trouvées sans réglage manuel** | `PROJ_DATA` et `GDAL_DATA` définis dans l'image. Aucun chemin `External\\projlib` |
@@ -685,7 +704,7 @@ Trier les fichiers absents (liste en [annexe A](#annexe-a)) en trois catégories
 | Catégorie | Fichiers | Action |
 |---|---|---|
 | **Remplacés** par la cible | `XMLite`, `zenXml`, `UtilZen`, `xml/zen*`, `GDALBasic`, `ShapeFileBase`, `hxGrid` | Ne pas porter. Migrer les appelants vers `pugixml`, `GDALDatasetEx`, `ShapeFile`, OpenMP |
-| **Remplacés par une bibliothèque externe** ([sect. 7.2](#sect-7-2)) | `ZIP` (→ `minizip-ng`), `Rijndael` (→ `openssl`), `Timer` (→ `std::chrono`), `TimeZones` (→ `std::chrono` tzdb), `units.hpp` (→ `mp-units` ou suppression) | Ne pas porter le code maison. Adapter les appelants |
+| **Remplacés par `std::` ou une bibliothèque** ([sect. 7.2](#sect-7-2)) | `Timer` (→ `std::chrono`), `TimeZones` (→ `std::chrono` tzdb), `units.hpp` (→ constantes `constexpr`), `ZIP` (→ `minizip-ng`), `Rijndael` (→ aucun chiffrement si les secrets sortent du XML, sinon `openssl`) | Ne pas porter le code maison. Adapter les appelants |
 | **Spécifiques Windows** | `Registry`, `DynamicRessource`, `GoogleDrive` (à vérifier), `CreateAnimation` (à vérifier) | Remplacer par un fichier de configuration (`tortellini`/JSON) ou abandonner |
 | **À porter** | `Psychrometrics_SI`, `FileStamp`, `FrequencyTable`, `QGISPalette`, `decode_html_entities_utf8`, `ExtractLocationInfo` ; `Geomatic` : `GridInterpol*`, `IWD`, `UniversalKriging`, `Variogram`, `ThinPlateSpline`/`tps` (sur `eigen3`), `SpatialRegression`, `XValidation`, `PrePostTransfo`, `ProjectionTransformation`, `OGRBasic`, `srsinfo` ; `ModelBase` : `TempGenHelp`, `GridHelp`, `SpectrumGridHelp`, `ShapeFileHelp` | Porter selon [sect. 3.2](#sect-3-2) et [sect. 3.4](#sect-3-4) |
 | **À décider** (télédétection, hors BioSIM) | `LandsatDataset1`, `LandsatCloudsCleaner`, `MODISDataset`, `See5*`, `RandomForest` + `RangerLib` (48 642 LOC) | Porter seulement si `GeomaticTools` doit suivre sous Linux |
@@ -698,7 +717,7 @@ Remplacements de code maison déjà porté ([sect. 7.2](#sect-7-2)), chacun dans
 | <a id="task-3-2"></a>3.2 | `ANN` → `nanoflann` (vérifier que les stations choisies par la génération météo sont identiques) |
 | <a id="task-3-3"></a>3.3 | `mpfit` → `gsl` (`gsl_multifit_nlinear`) |
 | <a id="task-3-4"></a>3.4 | `ShapeFile*` + `Dbf3` → GDAL/OGR |
-| <a id="task-3-5"></a>3.5 | Journalisation `SYShowMessage`/`cout` → `spdlog` |
+| <a id="task-3-5"></a>3.5 | Journalisation `SYShowMessage`/`cout` → petit journal sur `std::format` |
 | <a id="task-3-6"></a>3.6 | Gains de build structurels [B8–B14](#build-b8) ([sect. 9.2](#sect-9-2)) : mesure, PCH, hygiène des en-têtes (`BioSIMModelBase.h`, `WeatherStation.h`), build unitaire, options de build. Peut commencer dès la [phase 1](#phase-1) |
 
 Ajouts vcpkg attendus : voir [sect. 7.4](#sect-7-4).
