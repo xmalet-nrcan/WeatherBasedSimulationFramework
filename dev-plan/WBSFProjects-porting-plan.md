@@ -35,6 +35,8 @@ Résidus Windows **déjà présents dans la cible**, à corriger pour que le cod
 | `WBSF/src/Basic/CallcURL.cpp`, `WBSF/src/Basic/Location.cpp` | appel de `curl.exe` / `External\\curl.exe` → libcurl (vcpkg) ou `curl` système |
 | `WBSF/src/**/*.cpp` | 18 chaînes littérales contenant des chemins avec `\\` |
 | `WBSF/src/Basic/UtilStd.cpp` | `WinExecWait` (nom et options Windows : `bShow`, console) à revoir pour un usage Linux |
+| `WBSF/src/WeatherBased/WeatherDatabase.cpp` | chargement de `External/azure_weather.dll` |
+| tous les `CMakeLists.txt` | OpenMP n'est activé nulle part : les 31 `#pragma omp` (ex. `GDALDatasetEx.cpp`, `SfcGribsDatabase.cpp`) sont ignorés et le code tourne sur un seul cœur. Ajouter `find_package(OpenMP)` + `OpenMP::OpenMP_CXX` |
 
 ---
 
@@ -48,6 +50,8 @@ Le travail restant se répartit en quatre blocs :
 2. **Compléter les modèles** : 4 modèles/variantes absents, 7 fichiers `.mdl` absents, 44 `.mdl` divergents.
 3. **Porter le moteur de simulation non graphique** (`FileManager`, `Simulation`, et le reste de `Basic`/`Geomatic`/`ModelBase`) : ~80 000 lignes absentes de la cible, dont une partie à remplacer plutôt qu'à porter.
 4. **Décider du sort des applications MFC** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater`) : ~71 000 lignes d'IHM non portables en l'état.
+
+Deux axes transverses s'ajoutent : **remplacer du code maison par des bibliothèques externes** maintenues (§7, ~61 000 lignes copiées et jusqu'à ~45 000 lignes maison en moins) et **conteneuriser** l'application (§8, image Docker Linux).
 
 Dans les quatre blocs, le critère de réussite est le même : **le code s'exécute sous Linux** et donne les mêmes résultats que la version Windows source.
 
@@ -229,7 +233,7 @@ Fichiers `.cpp/.h` modifiés par modèle : `GypsyMoth` 9, `WesternSpruceBudworm`
 | `ZeligWeather` | 510 | DLL | absent | Porter si un consommateur existe |
 | `Azure_Weather` | 202 | DLL | absent | Vérifier l'usage. Sinon abandonner |
 | `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | Suivre `dev-plan/WeatherUpdater-refactoring-plan.md` : extraire `Tasks` en bibliothèque sans MFC + CLI ; IHM hors portage |
-| `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§7, phase 4) et une CLI |
+| `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§9, phase 4) et une CLI |
 | `BioSIM_API_CLI` | 2 238 | C++/CLI + C# | absent | Non portable (C++/CLI). Abandonner ou remplacer par une liaison Python/C |
 | `TestBioSIMAPI` | 267 | C# | remplacé par `BioSIM_APITest` | Abandonner |
 | `DailyEditor`, `HourlyEditor`, `NormalsEditor` | 18 148 | MFC | absent | Hors portage (IHM) |
@@ -269,7 +273,117 @@ Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI
 
 ---
 
-## 7. Plan de travail par phases
+## 7. Bibliothèques externes pour simplifier le code
+
+Oui : une bonne partie du code maison ou copié dans le dépôt peut être remplacée par des bibliothèques maintenues, disponibles dans vcpkg et fonctionnant sous Linux. Gains attendus : moins de code à porter et à maintenir, corrections de sécurité et de bogues fournies par l'amont, moins de code spécifique à Windows.
+
+Principes :
+
+- **Ne pas porter puis remplacer** : quand un fichier absent de la cible a un équivalent en bibliothèque, on passe directement à la bibliothèque.
+- **Une dépendance par besoin** : deux bibliothèques JSON ou deux parseurs de ligne de commande, c'est une de trop.
+- **Toute dépendance passe par `vcpkg.json`** : plus de copie de sources tierces dans `WBSF/src/Basic`.
+- **Remplacement derrière une interface existante** quand le type est très utilisé, pour limiter la taille des PR.
+- **Test de non-régression avant et après** chaque remplacement (mêmes sorties, à la tolérance près).
+
+### 7.1 Sources tierces copiées dans la cible → ports vcpkg (gain rapide, risque faible)
+
+| Code copié dans `WBSF/src/Basic` | Lignes | Remplacement vcpkg | Remarque |
+|---|---:|---|---|
+| `nlohmann/` (3.12.0) | 27 775 | `nlohmann-json` | Même bibliothèque. Seuls les `#include` changent |
+| `json/json11.*` | 1 347 | `nlohmann-json` | Doublon JSON (5 fichiers l'utilisent) → migrer vers nlohmann et supprimer |
+| `pugixml/` (1.14) | 14 887 | `pugixml` | Même bibliothèque |
+| `muparser/` (2.3.6 dev) | 11 623 | `muparser` | Même bibliothèque. Supprimer `MUPARSER_STATIC` si le port est lié dynamiquement |
+| `tclap/` | 5 329 | `tclap` (ou `cli11`) | Garder `tclap` pour ne rien réécrire. `cli11` seulement si on refait les CLI |
+| `tortellini.hh` | 516 | `inih` (ou garder) | Un seul usage. Faible priorité |
+
+Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
+
+### 7.2 Code maison remplaçable par une bibliothèque (gain moyen à fort)
+
+| Code maison | Lignes | Bibliothèque proposée (port vcpkg) | Gain | Risque |
+|---|---:|---|---|---|
+| `Newmat/` (algèbre linéaire, 37 fichiers utilisateurs) | 17 211 | `eigen3` (déjà requis par `tps.hpp`) | Bibliothèque de référence, vectorisée, en-têtes seuls | Moyen : API différente, à faire derrière les appels existants |
+| `ANN/` + `ApproximateNearestNeighbor` (plus proches voisins, 20 fichiers) | 5 593 | `nanoflann` | En-têtes seuls, kd-tree maintenu | Moyen : utilisé par la génération météo (choix des stations). Tests de référence indispensables |
+| `KMeanLocal/` (k-moyennes) | 5 110 | `dlib` (`kkmeans`) ou garder | Seulement si `dlib` est adopté pour `Variogram` | Moyen. Faible priorité |
+| `mpfit/` (moindres carrés non linéaires) | 2 681 | `gsl` (déjà dans `vcpkg.json`, `gsl_multifit_nlinear`) ou `ceres` | Supprime un code C ancien | Faible à moyen |
+| `Geomatic/ShapeFile*` + `Basic/Dbf3` (lecture shapefile/DBF) | 3 727 + 1 306 | GDAL/OGR (déjà une dépendance) | Supprime un format maison redondant | Moyen : vérifier les usages dans `Location`/stations |
+| `CallcURL` + appels `curl.exe` | 368 | `curl` (libcurl) ou `cpr` | Plus de processus externe, erreurs réseau gérées | Faible |
+| `GeoBasic.cpp` : `GDALBuildVRT.exe` | — | API GDAL `GDALBuildVRT()` | Plus de processus externe | Faible |
+| `ZIP` (absent de la cible) | 712 | `minizip-ng` ou `libzip` | Ne pas porter le code maison | Faible |
+| `gzip` | 89 | `boost-iostreams` (déjà présent) ou `zlib` | Simplification | Faible |
+| `Rijndael` (AES maison, absent) | 1 577 | `openssl` (ou `libsodium`) | Chiffrement maintenu et audité | Faible. Ne jamais garder une crypto maison |
+| `Timer.h` (minuteur Win32, absent) | 447 | `std::chrono` / `boost-timer` (déjà présent) | Plus de Win32 | Nul |
+| `TimeZones` + `cctz` + `bin/zoneinfo` | 384 + 4,1 Mo | `std::chrono` C++20 (`tzdb`, GCC ≥ 14) ou `date` (H. Hinnant) | Données tz système, plus de `zoneinfo` livré | Faible |
+| `units.hpp` (Calum Grant 2007, absent) | 1 170 | `mp-units` ou `units` (nholthaus), ou supprimer si peu utilisé | Bibliothèque maintenue | Faible |
+| `XMLite`, `zenXml`, `xml/zen*` (absents) | ~6 800 | `pugixml` (déjà adopté) | Ne pas porter | Nul |
+| `hxGrid` (calcul distribué Windows) | — | OpenMP (à activer, voir « Objectif principal ») ou `tbb` | Parallélisme portable | Faible |
+| Messages `SYShowMessage`, `cout` dispersés (34 fichiers) | — | `spdlog` | Journalisation homogène, niveaux, sortie console (utile en conteneur, §8) | Faible |
+| `CSV` maison | ~240 | `rapidcsv` ou garder | Faible gain | Faible priorité |
+| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | Évite 48 000 lignes copiées | À décider avec la télédétection (§9, phase 3) |
+| `See5*` (absent) | 5 640 | `C5.0` GPL en dépendance externe, ou ne pas porter | Idem | À décider |
+
+### 7.3 À garder (pas de remplacement recommandé maintenant)
+
+| Code | Raison |
+|---|---|
+| `ERMsg` (358 fichiers), `CTRef` (233), `CStatistic` (161), `CRandomGenerator` (62) | Types au cœur de toute l'API et des modèles. Un remplacement (`std::expected`, `std::chrono`, `boost-accumulators`, `<random>`) toucherait des centaines de fichiers et le format des résultats. À envisager après la bascule, si besoin |
+| `SimulatedAnnealing`, équations de développement, `MTClim43`, `ARModel` | Code scientifique propre au domaine, validé par les chercheurs |
+| `Psychrometrics_SI` | Code scientifique autonome, facile à porter tel quel |
+
+### 7.4 Ajouts au `vcpkg.json`
+
+À ajouter au fil des phases : `nlohmann-json`, `pugixml`, `muparser`, `tclap`, `eigen3`, `nanoflann`, `curl`, `minizip-ng`, `openssl`, `spdlog`. Selon les décisions : `dlib`, `ceres`, `tbb`, `date`, `inih`, `rapidcsv`.
+
+Le code retiré (~61 000 lignes copiées + jusqu’à ~45 000 lignes maison remplacées ou non portées, hors `RangerLib` et `See5`) réduit d'autant le travail des phases 3 et 4.
+
+---
+
+## 8. Conteneurisation
+
+Objectif : livrer les outils et l'API de `WBSFProjects` sous forme d'**image Docker Linux**, utilisable en ligne de commande, en traitement par lots et derrière la WebAPI (le `README` de `WBSFProjects` indique que `BioSIM_API` est consommé par des processus gRPC C++).
+
+La conteneurisation renforce l'objectif Linux : une image qui fonctionne prouve que le code tourne sous Linux sans dépendre de la machine du développeur.
+
+### 8.1 Exigences sur le code (à respecter dès maintenant)
+
+| Exigence | Conséquence dans le code |
+|---|---|
+| **Aucune IHM, aucune interaction** | Tout passe par la ligne de commande, l'API ou des fichiers de configuration. Aucune boîte de dialogue, aucun `std::cin` bloquant |
+| **Chemins configurables** | Répertoires des modèles, des données météo, des `Layers`, des sorties et des fichiers temporaires réglables par argument ou variable d'environnement (ex. `WBSF_MODELS_DIR`, `WBSF_DATA_DIR`, `WBSF_TMP_DIR`). `GetApplicationPath()` ne sert que de valeur par défaut |
+| **Pas d'écriture dans le répertoire d'installation** | L'image est en lecture seule. Sorties et index (`.idx` des bases météo) vont dans un volume |
+| **Journaux sur `stdout`/`stderr`** | Pas de fichier de log imposé. Niveau réglable (`spdlog`, §7.2) |
+| **Codes de sortie fiables** | `0` = succès, autre valeur = erreur. Nécessaire pour l'orchestration (Kubernetes, files de traitement) |
+| **Pas de processus externes cachés** | Plus de `curl.exe`, `GDALBuildVRT.exe` : API GDAL et libcurl (§7.2) |
+| **Données GDAL/PROJ trouvées sans réglage manuel** | `PROJ_DATA` et `GDAL_DATA` définis dans l'image. Aucun chemin `External\\projlib` |
+| **Parallélisme maîtrisé** | Nombre de fils réglable (`OMP_NUM_THREADS`), respect des limites CPU du conteneur |
+| **Exécution sans droits root** | Aucun besoin d'écrire hors des volumes |
+| **Locale et fuseau neutres** | Fonctionne avec `LANG=C.UTF-8`. Séparateur décimal `.` forcé à la lecture/écriture des CSV |
+| **Arrêt propre** | Gestion de `SIGTERM` pour les traitements longs (interrompre proprement, pas de fichier de sortie corrompu) |
+
+### 8.2 Image proposée
+
+| Élément | Choix |
+|---|---|
+| Construction | `Dockerfile` **multi-étapes** à la racine de `WBSFProjects` |
+| Étape `build` | Ubuntu LTS + GCC + CMake + vcpkg, `cmake --preset linux-release`, `ctest`, `cmake --install` |
+| Étape `runtime` | Ubuntu LTS minimal (ou `debian:stable-slim`) avec seulement le paquet installé : outils CLI, `libBioSIM_API.so`, `.so` des modèles, `.mdl`, `Layers`, `Palette`, données PROJ/GDAL |
+| Utilisateur | Non root (`USER wbsf`) |
+| Volumes | `/data` (bases météo, entrées), `/output` (résultats) |
+| Point d'entrée | Outils CLI (`WeatherGenerator`, `ModelExecution`, future CLI `BioSIM`) |
+| Cache vcpkg | Cache binaire vcpkg (GitHub Actions ou registre) pour éviter de tout recompiler à chaque build |
+| Conteneur de développement | `.devcontainer/` basé sur l'étape `build`, utilisé comme environnement Linux de référence (tâche 0.7) |
+| Publication | Image versionnée et publiée par la CI dans un registre (ex. GitHub Container Registry) |
+| Taille | Viser une image d'exécution sans compilateur ni sources. GDAL étant lourd, mesurer et suivre la taille |
+
+### 8.3 Validation
+
+- La CI construit l'image à chaque PR et exécute `ctest` **dans** le conteneur.
+- Un test de bout en bout lance l'image sur un jeu de données de test monté en volume et compare les sorties à la référence.
+- Analyse de vulnérabilités de l'image (ex. Trivy) avant publication.
+
+---
+
+## 9. Plan de travail par phases
 
 Règles communes à chaque phase :
 
@@ -288,7 +402,7 @@ Règles communes à chaque phase :
 | 0.4 | Ajouter `.clang-format` (reproduisant le style de la cible) et `.editorconfig` (UTF-8, LF) dans `WBSFProjects` | Fichiers de configuration |
 | 0.5 | Ajouter `ModelExecution` au CMake ou le supprimer | Arbre `WBSFTools` cohérent |
 | 0.6 | Décider du gel des nouveaux développements dans la source, ou d'une règle « double commit » pendant la transition | Règle d'équipe écrite |
-| 0.7 | Mettre en place l'environnement Linux de référence : image Docker ou conteneur de développement Ubuntu LTS avec GCC, Clang, vcpkg et les outils de build | Environnement reproductible |
+| 0.7 | Mettre en place l'environnement Linux de référence : premier `Dockerfile` (étape `build`, §8.2) et `.devcontainer/` Ubuntu LTS avec GCC, Clang, vcpkg et les outils de build | Environnement reproductible, base de la future image |
 | 0.8 | Renforcer la CI Linux : build GCC **et** Clang, `ctest` obligatoire, build Debug avec AddressSanitizer/UBSan, contrôle de la casse des `#include` | Workflow CI mis à jour |
 | 0.9 | Produire les **sorties de référence** sous Windows avec la version source (projets et modèles de test), pour comparaison avec les sorties Linux | Jeu de données de référence |
 
@@ -299,7 +413,10 @@ Règles communes à chaque phase :
 | 1.1 | Reporter dans `WBSF/src` les changements amont des fichiers listés en §3.3 (Basic, Geomatic, ModelBase), un lot par module |
 | 1.2 | Reporter les changements amont de `wbsTools/BioSIM_API` dans `WBSFTools/BioSIM_API` |
 | 1.3 | Ajouter un test GoogleTest par correction fonctionnelle reportée (recuit simulé, `INF`/`NA`, cURL, remplissage des manquants) |
-| 1.4 | Corriger les résidus Windows de la cible listés dans « Objectif principal » (`.dll`, `GDALBuildVRT.exe`, `curl.exe`, chemins avec `\\`, `WinExecWait`) |
+| 1.4 | Corriger les résidus Windows de la cible listés dans « Objectif principal » (`.dll`, `GDALBuildVRT.exe`, `curl.exe`, `azure_weather.dll`, chemins avec `\\`, `WinExecWait`) |
+| 1.5 | Activer OpenMP dans CMake (`find_package(OpenMP)`) et vérifier les 31 `#pragma omp` sous Linux |
+| 1.6 | Remplacer les sources tierces copiées par les ports vcpkg (§7.1 : `nlohmann-json`, `pugixml`, `muparser`, `tclap`) et migrer `json11` vers `nlohmann-json` |
+| 1.7 | Remplacer `curl.exe` par libcurl et `GDALBuildVRT.exe` par l'API GDAL (§7.2) |
 
 Critère de fin : chaque fichier porté correspond au commit amont de référence, sauf différences de portage documentées, et tous les tests passent sous Linux.
 
@@ -323,11 +440,22 @@ Trier les fichiers absents (liste en annexe A) en trois catégories :
 | Catégorie | Fichiers | Action |
 |---|---|---|
 | **Remplacés** par la cible | `XMLite`, `zenXml`, `UtilZen`, `xml/zen*`, `GDALBasic`, `ShapeFileBase`, `hxGrid` | Ne pas porter. Migrer les appelants vers `pugixml`, `GDALDatasetEx`, `ShapeFile`, OpenMP |
+| **Remplacés par une bibliothèque externe** (§7.2) | `ZIP` (→ `minizip-ng`), `Rijndael` (→ `openssl`), `Timer` (→ `std::chrono`), `TimeZones` (→ `std::chrono` tzdb), `units.hpp` (→ `mp-units` ou suppression) | Ne pas porter le code maison. Adapter les appelants |
 | **Spécifiques Windows** | `Registry`, `DynamicRessource`, `GoogleDrive` (à vérifier), `CreateAnimation` (à vérifier) | Remplacer par un fichier de configuration (`tortellini`/JSON) ou abandonner |
-| **À porter** | `Psychrometrics_SI`, `units.hpp`, `Timer`, `FileStamp`, `FrequencyTable`, `QGISPalette`, `ZIP` (→ minizip), `Rijndael`, `decode_html_entities_utf8`, `ExtractLocationInfo` ; `Geomatic` : `GridInterpol*`, `IWD`, `UniversalKriging`, `Variogram`, `ThinPlateSpline`/`tps`, `SpatialRegression`, `XValidation`, `PrePostTransfo`, `ProjectionTransformation`, `OGRBasic`, `TimeZones`, `srsinfo` ; `ModelBase` : `TempGenHelp`, `GridHelp`, `SpectrumGridHelp`, `ShapeFileHelp` | Porter selon §3.2 et §3.4 |
+| **À porter** | `Psychrometrics_SI`, `FileStamp`, `FrequencyTable`, `QGISPalette`, `decode_html_entities_utf8`, `ExtractLocationInfo` ; `Geomatic` : `GridInterpol*`, `IWD`, `UniversalKriging`, `Variogram`, `ThinPlateSpline`/`tps` (sur `eigen3`), `SpatialRegression`, `XValidation`, `PrePostTransfo`, `ProjectionTransformation`, `OGRBasic`, `srsinfo` ; `ModelBase` : `TempGenHelp`, `GridHelp`, `SpectrumGridHelp`, `ShapeFileHelp` | Porter selon §3.2 et §3.4 |
 | **À décider** (télédétection, hors BioSIM) | `LandsatDataset1`, `LandsatCloudsCleaner`, `MODISDataset`, `See5*`, `RandomForest` + `RangerLib` (48 642 l.) | Porter seulement si `GeomaticTools` doit suivre sous Linux |
 
-Ajouts vcpkg attendus : `eigen3`, `dlib` (ou réécriture), `minizip`, `curl` si absent de l'arbre GDAL.
+Remplacements de code maison déjà porté (§7.2), chacun dans sa PR avec test de non-régression avant/après :
+
+| # | Tâche |
+|---|---|
+| 3.1 | `Newmat` → `eigen3` (derrière les appels existants) |
+| 3.2 | `ANN` → `nanoflann` (vérifier que les stations choisies par la génération météo sont identiques) |
+| 3.3 | `mpfit` → `gsl` (`gsl_multifit_nlinear`) |
+| 3.4 | `ShapeFile*` + `Dbf3` → GDAL/OGR |
+| 3.5 | Journalisation `SYShowMessage`/`cout` → `spdlog` |
+
+Ajouts vcpkg attendus : voir §7.4.
 
 ### Phase 4 — Moteur de simulation sans IHM (`FileManager` + `Simulation`)
 
@@ -374,39 +502,55 @@ Critère de fin : un projet BioSIM de référence (génération météo + modèl
 | 7.2 | Retirer la dépendance à `zoneinfo` (tzdata système) |
 | 7.3 | Documenter dans `README.md` les données requises à l'exécution (`PROJ_LIB`, `Layers`, `Models`) |
 
-### Phase 8 — Bascule
+### Phase 8 — Conteneurisation
+
+Le squelette (étape `build`, devcontainer) existe dès la tâche 0.7. Les exigences de §8.1 s'appliquent à chaque PR dès la phase 1. Cette phase finalise l'image d'exécution.
 
 | # | Tâche |
 |---|---|
-| 8.1 | Relancer `compare_trees.py` : tout fichier source non-IHM est porté, remplacé ou abandonné avec justification |
-| 8.2 | Déclarer `WBSFProjects` dépôt de référence. Rediriger les nouveaux développements |
-| 8.3 | Archiver ou réduire le dépôt source aux IHM Windows |
+| 8.1 | Rendre tous les chemins configurables par argument ou variable d'environnement (`WBSF_MODELS_DIR`, `WBSF_DATA_DIR`, `WBSF_TMP_DIR`…) |
+| 8.2 | Écrire l'étape `runtime` du `Dockerfile` (utilisateur non root, volumes `/data` et `/output`, `PROJ_DATA`/`GDAL_DATA`) |
+| 8.3 | Exécuter `ctest` et un test de bout en bout **dans** l'image en CI |
+| 8.4 | Mettre en place le cache binaire vcpkg et la publication versionnée de l'image (ex. GitHub Container Registry) |
+| 8.5 | Ajouter l'analyse de vulnérabilités de l'image et suivre sa taille |
+| 8.6 | Documenter l'usage de l'image dans `README.md` (exemples `docker run` avec volumes) |
+
+Critère de fin : `docker run` sur un jeu de données de test monté en volume produit les sorties de référence, sans droits root et sans écrire hors des volumes.
+
+### Phase 9 — Bascule
+
+| # | Tâche |
+|---|---|
+| 9.1 | Relancer `compare_trees.py` : tout fichier source non-IHM est porté, remplacé ou abandonné avec justification |
+| 9.2 | Déclarer `WBSFProjects` dépôt de référence, et l'image Docker livrable de référence. Rediriger les nouveaux développements |
+| 9.3 | Archiver ou réduire le dépôt source aux IHM Windows |
 
 ---
 
-## 8. Séquencement et effort indicatif
+## 10. Séquencement et effort indicatif
 
 Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce sont des ordres de grandeur à réviser après la phase 0.
 
 | Phase | Effort | Dépend de | Parallélisable |
 |---|---:|---|---|
 | 0 — Préparation (dont environnement et CI Linux) | 5–8 | — | — |
-| 1 — Resynchronisation noyau + résidus Windows | 10–14 | 0 | avec 2 |
+| 1 — Resynchronisation noyau + résidus Windows + ports vcpkg (§7.1) | 12–17 | 0 | avec 2 |
 | 2 — Modèles | 10–15 | 0, 1 (pour `ModelBase`) | avec 1 |
-| 3 — Compléter Basic/Geomatic/ModelBase | 20–30 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
+| 3 — Compléter Basic/Geomatic/ModelBase + remplacements §7.2 | 25–40 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
 | 4 — FileManager + Simulation | 40–60 | 3 (pour 4.5 et 4.7) | lots 4.4, 4.6, 4.7 entre eux |
 | 5 — Outils CLI (hors WeatherUpdater) | 10–15 | 3 | — |
 | 5.3 — WeatherUpdater | voir son plan dédié | 3, 4.8 | — |
 | 6 — IHM | décision ; réécriture ≥ 100 | 4 | — |
 | 7 — Données et installation | 3–5 | 2, 4.5 | — |
-| 8 — Bascule | 3–5 | toutes | — |
-| **Total hors IHM et WeatherUpdater** | **≈ 105–155** | | |
+| 8 — Conteneurisation | 5–8 | 0.7, 4, 7 | squelette dès la phase 0 |
+| 9 — Bascule | 3–5 | toutes | — |
+| **Total hors IHM et WeatherUpdater** | **≈ 115–175** | | |
 
-Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8**, la phase 6 étant décidée séparément.
+Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la phase 6 étant décidée séparément. Les remplacements par des bibliothèques externes (§7) réduisent le volume à porter en phases 3 et 4 : ils sont comptés dans les estimations ci-dessus.
 
 ---
 
-## 9. Risques et mesures
+## 11. Risques et mesures
 
 | Risque | Mesure |
 |---|---|
@@ -418,15 +562,22 @@ Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8**, la phase 
 | Dépendances lourdes (`dlib`, `RangerLib`, `See5`) peu utilisées | Les classer « à décider » et ne les porter que sur besoin confirmé |
 | Divergence des `.mdl` (nom de DLL vs paramètres) | Tri manuel, test de chargement de chaque `.mdl` dans `BioSIM_APITest` |
 | Gros volume de données dans le dépôt | Git LFS pour `Layers` et données de test |
+| Un remplacement de bibliothèque (§7) change les résultats (ex. `ANN` → `nanoflann` change l'ordre des voisins à égalité, `Newmat` → `eigen3` change l'arrondi) | Une PR par remplacement, test de non-régression avant/après, tolérance documentée |
+| Version d'une dépendance vcpkg qui bouge et casse le build | `builtin-baseline` figée dans `vcpkg.json` (déjà en place), mises à jour volontaires uniquement |
+| Licences des bibliothèques ajoutées (ex. `C5.0`/`See5` en GPL) incompatibles avec la licence MIT du projet | Vérifier la licence avant tout ajout ; préférer MIT/BSD/Apache |
+| Image Docker trop lourde (GDAL, PROJ) ou build trop long | Image multi-étapes, cache binaire vcpkg, suivi de la taille en CI |
+| Chemins ou écritures codés en dur qui cassent en conteneur (lecture seule, non root) | Exigences §8.1 vérifiées par le test de bout en bout dans l'image |
 
 ---
 
-## 10. Définition de « terminé » (par PR)
+## 12. Définition de « terminé » (par PR)
 
 - **Le code porté s'exécute sous Linux** : build `linux-release` vert et `ctest` vert sous Linux (GCC et Clang). Pour un modèle, le `.so` est chargé et exécuté par `BioSIM_APITest`.
 - Sorties Linux conformes aux sorties de référence Windows, à la tolérance définie près.
 - Build `vs2022` non cassé.
 - Aucune nouvelle inclusion MFC/Win32 hors bloc `#ifdef _WIN32` justifié.
+- Aucune nouvelle source tierce copiée dans le dépôt : toute dépendance passe par `vcpkg.json`. Aucun code maison ajouté là où une bibliothèque de §7 convient.
+- Compatible conteneur (§8.1) : chemins configurables, aucune écriture hors des répertoires de sortie, journaux sur `stdout`/`stderr`, code de sortie fiable.
 - Fichiers touchés en UTF-8, formatés avec `.clang-format`, inclusions à la bonne casse.
 - Commit amont de référence cité dans la description de PR pour chaque fichier porté ou resynchronisé.
 - Test ajouté ou mis à jour pour toute logique portée ou corrigée.
