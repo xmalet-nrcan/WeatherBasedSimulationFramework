@@ -398,7 +398,7 @@ Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI
 
 | Élément | Usage | Statut cible | Action |
 |---|---|---|---|
-| `KMeanLocal` | k-moyennes | intégré dans `WBSF/src/Basic/KMeanLocal` | Fait |
+| `KMeanLocal` | k-moyennes | intégré dans `WBSF/src/Basic/KMeanLocal`, mais utilisé par aucun fichier de la cible | À supprimer (voir [sect. 7.2](#sect-7-2) et [lot 4.3](#lot-4-3)) |
 | `Newmat` | algèbre linéaire | intégré dans `WBSF/src/Basic/Newmat` | Fait. À terme : remplacer par Eigen ou GSL |
 | `MTParser` | parseur d'expressions (MFC) | remplacé par `muparser` | Migrer les 6 usages restants (`Geomatic`, `Simulation`) |
 | `UltimateGrid` | grille MFC | GUI seulement | Ne pas porter |
@@ -471,12 +471,12 @@ Niveau : **std** = bibliothèque standard ; **présente** = bibliothèque déjà
 | `CallcURL` + appels `curl.exe` | 368 | libcurl (`curl`), sans surcouche | nouvelle (souvent déjà tirée par GDAL) | Plus de processus externe, erreurs réseau gérées | Faible |
 | `ZIP` (absent de la cible) | 712 | `minizip-ng` | nouvelle | Ne pas porter le code maison (pas d'archive ZIP dans `std::` ni dans Boost) | Faible |
 | `Rijndael` (AES maison, absent) | 1 577 | D'abord vérifier le besoin : si les identifiants sortent du XML (variables d'environnement, secrets du conteneur), aucun chiffrement n'est nécessaire. Sinon `openssl` | aucune / nouvelle | Pas de cryptographie maison | Faible. Ne jamais garder une crypto maison |
-| `KMeanLocal/` (k-moyennes) | 5 110 | garder | maison | Pas de bibliothèque existante légère qui justifie une dépendance | — |
+| `KMeanLocal/` (k-moyennes) | 5 110 | Tri des localisations selon une courbe de remplissage (Morton ou Hilbert) avec `std::sort` (+/-30–50 LOC), puis suppression de `KMeanLocal` (voir [lot 4.3](#lot-4-3)) | std | Supprime 5 110 LOC copiées. Seul usage réel : ordonner les localisations dans `WeatherGeneration` ; aucun usage dans la cible | Faible. Vérifier que les résultats ne dépendent pas de l'ordre de traitement |
 | `CSV` maison | +/-240 | garder | maison | Fonctionne, petit | — |
 | `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | nouvelle / aucune | Évite 48 000 lignes copiées | À décider avec la télédétection ([sect. 10, phase 3](#phase-3)) |
 | `See5*` (absent) | 5 640 | `C5.0` (GPL, vérifier la compatibilité de licence) en dépendance externe, ou ne pas porter | nouvelle / aucune | Idem | À décider |
 
-Abandonnés par rapport à la première version de ce plan : `cpr` (surcouche de libcurl), `ceres` (GSL suffit), `tbb` (OpenMP ou `std::thread`), `inih` et `rapidcsv` (code existant suffisant), `spdlog` (journal sur `std::format`), `dlib` pour `KMeanLocal`, `mp-units` (constantes `constexpr`).
+Abandonnés par rapport à la première version de ce plan : `cpr` (surcouche de libcurl), `ceres` (GSL suffit), `tbb` (OpenMP ou `std::thread`), `inih` et `rapidcsv` (code existant suffisant), `spdlog` (journal sur `std::format`), `dlib` et `nanoflann` pour `KMeanLocal` (un simple tri `std::` suffit), `mp-units` (constantes `constexpr`).
 
 <a id="sect-7-3"></a>
 
@@ -732,7 +732,7 @@ Créer deux bibliothèques : `WBSFFileManager` (réécrit, voir [lot 4.1](#lot-4
 |---|---|---|
 | <a id="task-4-1"></a>4.1 | `FileManager` **réécrit** sur `std::filesystem` (voir [lot 4.1](#lot-4-1)) | `Basic`, `WeatherBased`, `ModelBased` |
 | <a id="task-4-2"></a>4.2 | Socle d'exécution : `Executable`, `ExecutableFactory`, `ExecutableGroup`, `DBBase`, `Result`, `SectionData`, `BioSIMProject`, `LoadStaticData` | 4.1 |
-| <a id="task-4-3"></a>4.3 | Exécutions de base : `WeatherGeneration`, `ModelExecution`, `Export`, `CopyExport`, `ImportData`, `MergeExecutable`, `Script` | 4.2, `WeatherBased` |
+| <a id="task-4-3"></a>4.3 | Exécutions de base : `WeatherGeneration` (sans `KMeanLocal`, voir [lot 4.3](#lot-4-3)), `ModelExecution`, `Export`, `CopyExport`, `ImportData`, `MergeExecutable`, `Script` | 4.2, `WeatherBased` |
 | <a id="task-4-4"></a>4.4 | Analyses : `Analysis`, `FunctionAnalysis`, `WGInputAnalysis`, `MonthlyMeanGrid`, `Graph` (partie données seulement) | 4.3 |
 | <a id="task-4-5"></a>4.5 | Cartographie : `Mapping` | 4.3, `Geomatic` ([phase 3](#phase-3)) |
 | <a id="task-4-6"></a>4.6 | Paramétrisation : `ModelParameterization`, `InsectParameterization` (7 756 LOC) | 4.3, `SimulatedAnnealing` |
@@ -773,6 +773,33 @@ Utilisateurs dans la source : `Simulation` (16 fichiers l'incluent, 36 utilisent
 Tests GoogleTest à écrire avec le module : recherche locale puis globale, recherche insensible à la casse (y compris le cas ambigu), extension par modèle, détection de mise à jour, création des répertoires par défaut dans un répertoire temporaire.
 
 Résultat attendu : de +/-3 000 LOC à quelques centaines, aucune API Windows, aucune dépendance externe.
+
+<a id="lot-4-3"></a>
+
+#### Lot 4.3 — `WeatherGeneration` sans `KMeanLocal`
+
+**Constat.** `KMeanLocal` (k-moyennes, 5 110 LOC copiées) n'a qu'un seul usage réel dans la source : `CWeatherGeneration::GetLocationIndexGrid()` (`Simulation/WeatherGeneration.cpp`). Cette fonction :
+1. convertit les localisations en coordonnées 3D (x, y, z sur la sphère terrestre) ;
+2. les regroupe en +/-√N groupes avec `KMlocalSwap` ;
+3. renvoie les indices triés par groupe, pour que la boucle parallèle OpenMP (lignes 746–782) traite ensemble des localisations voisines.
+
+Les autres références sont une inclusion morte (`Geomatic/ThinPlateSpline.cpp`) et du code commenté dans une GUI (`UI/LOCGeneratorDlg.cpp`). Dans `WBSFProjects`, aucun fichier n'utilise `KMeanLocal` : il est compilé pour rien.
+
+**Décision : remplacer les k-moyennes par un tri selon une courbe de remplissage, en `std::` seulement.**
+
+| Étape | Détail |
+|---|---|
+| 1 | Garder la conversion en coordonnées 3D existante |
+| 2 | Quantifier x, y, z sur une grille entière (ex. 21 bits par axe) et calculer une clé de Morton (entrelacement des bits) ou de Hilbert (meilleure localité) |
+| 3 | `std::sort` des indices selon la clé : des localisations proches dans l'espace se suivent dans la liste |
+| 4 | Remplacer le corps de `GetLocationIndexGrid()` (même signature, même sortie `locPos`) |
+| 5 | Supprimer `WBSF/src/Basic/KMeanLocal/` et l'inclusion morte de `ThinPlateSpline.cpp` |
+
+Propriétés : +/-30–50 LOC, aucune dépendance, déterministe, O(N log N).
+
+**Vérification obligatoire.** Seul l'ordre de traitement change. Avant de fusionner, un test de non-régression doit confirmer que les sorties de la génération météo sont identiques avec l'ancien et le nouvel ordre. Elles pourraient différer si, par exemple, les générateurs aléatoires étaient initialisés dans l'ordre de la boucle. Si c'est le cas, rendre l'initialisation indépendante de l'ordre (graine dérivée de l'identifiant de la localisation) avant de changer le tri.
+
+Tests GoogleTest : la permutation renvoyée contient chaque indice une seule fois ; des points voisins obtiennent des positions proches ; résultat identique d'une exécution à l'autre.
 
 Points d'attention : séparer la logique de `Graph`, `Mapping` et des exports des dépendances MFC ; supprimer les `#include` de ressources (`WeatherBasedSimulationString.h`, `.rc`) en remplaçant les chaînes de ressources par des constantes ou un catalogue de messages.
 
