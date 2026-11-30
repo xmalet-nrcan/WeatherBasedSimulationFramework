@@ -3,6 +3,8 @@
 > Date : 2026-11-27
 > Portée : `wbsTools/WeatherUpdater` (application MFC) et `wbsTools/WeatherUpdater/Tasks` (bibliothèque de tâches)
 
+> **Mise à jour 2026-11-30** : la cible du portage Linux est un **module à part** `WBSFWeatherUpdater` dans `WBSFProjects`, sans MFC (voir `WBSFProjects-porting-plan.md`, §5.1 et phase 5bis). Les étapes de ce plan restent valables pour le refactoring interne des tâches. L'étape 2 (CMake) vise ce module plutôt que `wbsTools/WeatherUpdater`.
+
 ---
 
 ## 1. État des lieux

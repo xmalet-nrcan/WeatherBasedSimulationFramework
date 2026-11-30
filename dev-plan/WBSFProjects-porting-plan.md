@@ -232,7 +232,7 @@ Fichiers `.cpp/.h` modifiés par modèle : `GypsyMoth` 9, `WesternSpruceBudworm`
 | `xls2csv` | 248 | console | absent | Porter (dépend de `libxls` → vcpkg) ou remplacer par un script |
 | `ZeligWeather` | 510 | DLL | absent | Porter si un consommateur existe |
 | `Azure_Weather` | 202 | DLL | absent | Vérifier l'usage. Sinon abandonner |
-| `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | Suivre `dev-plan/WeatherUpdater-refactoring-plan.md` : extraire `Tasks` en bibliothèque sans MFC + CLI ; IHM hors portage |
+| `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | **Module à part** `WBSFWeatherUpdater` (voir §5.1) : bibliothèque de tâches sans MFC + CLI ; IHM hors portage |
 | `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§9, phase 4) et une CLI |
 | `BioSIM_API_CLI` | 2 238 | C++/CLI + C# | absent | Non portable (C++/CLI). Abandonner ou remplacer par une liaison Python/C |
 | `TestBioSIMAPI` | 267 | C# | remplacé par `BioSIM_APITest` | Abandonner |
@@ -241,6 +241,73 @@ Fichiers `.cpp/.h` modifiés par modèle : `GypsyMoth` 9, `WesternSpruceBudworm`
 | `MiniTab2CSV`, `TDate` | 2 448 | MFC | absent | Réécrire en petites CLI si encore utilisés |
 
 Dérive amont : 48 fichiers de `WeatherUpdater`, 3 de `BioSIM`, 1 de `MiniTab2CSV` modifiés depuis le 2026-03-02.
+
+### 5.1 `WeatherUpdater` : module à part
+
+**Recommandation : oui, extraire `WeatherUpdater` en module à part, d'abord dans le dépôt `WBSFProjects` (répertoire de premier niveau `WBSFWeatherUpdater/`), et seulement plus tard, si le besoin se confirme, dans un dépôt Git séparé.**
+
+#### Pourquoi un module à part
+
+| Constat | Mesure |
+|---|---|
+| **Couplage à sens unique et déjà faible** | Rien dans les bibliothèques du noyau ne dépend des tâches. BioSIM n'appelle `WeatherUpdater` que comme **exécutable externe** (`Simulation/WeatherUpdater.cpp` lance `WeatherUpdater.exe "<projet>" -e -l "<log>"`). Le seul échange est un fichier projet XML et les bases météo produites |
+| **Taille** | 88 344 lignes, dont 82 759 dans `Tasks` (211 fichiers) et seulement 5 585 pour l'IHM MFC. C'est plus que tout `Simulation` |
+| **Cycle de vie différent** | Composant le plus actif en amont (48 fichiers modifiés depuis mars 2026). Les sources de données (URL, formats, API REST) changent souvent, indépendamment des modèles |
+| **Dépendances propres** | Réseau (HTTP, FTP), identifiants de services, GRIB, NetCDF (`netcdf-cxx`), décompression (`7za.exe` à remplacer). Le reste de WBSF n'en a pas besoin |
+| **Exécution différente** | Tâche planifiée (mise à jour quotidienne/horaire des bases météo), alors que BioSIM/`BioSIM_API` répondent à des simulations. En conteneur : image et cadence distinctes, accès réseau et secrets seulement pour cette image |
+| **Plan de refactoring dédié** | `dev-plan/WeatherUpdater-refactoring-plan.md` existe déjà |
+
+#### Pourquoi pas un dépôt Git séparé tout de suite
+
+- Les tâches incluent massivement le noyau : 295 inclusions de `Basic`, 83 de `Geomatic`. Ces bibliothèques bougent encore (phases 1 et 3) : des changements croisés entre deux dépôts seraient coûteux.
+- `WBSFProjects` n'exporte pas encore de paquet CMake (`find_package(WBSF)`) ni de port vcpkg : un dépôt séparé ne pourrait pas consommer proprement le noyau.
+- Un seul dépôt garde une seule CI, une seule version de vcpkg et des PR atomiques.
+
+**Conditions pour passer plus tard à un dépôt séparé** : API du noyau stabilisée, `WBSFProjects` installable comme paquet CMake versionné (cible `install(EXPORT …)` + `WBSFConfig.cmake`), besoin réel de publier `WeatherUpdater` à un rythme différent ou par une autre équipe.
+
+#### Structure proposée
+
+```
+WBSFProjects/
+├── WBSF/                    # noyau (inchangé)
+├── WBSFModels/
+├── WBSFTools/
+└── WBSFWeatherUpdater/      # nouveau module
+    ├── CMakeLists.txt       # option WBSF_BUILD_WEATHERUPDATER (ON par défaut)
+    ├── src/
+    │   ├── Core/            # CTaskBase, CTaskFactory, projet XML (sans MFC)
+    │   ├── Network/         # téléchargement HTTP/FTP sur libcurl (remplace UtilWWW/WinINet)
+    │   └── Tasks/           # tâches par famille (stations, GRIB, CMIP/GCM, outils)
+    ├── app/                 # CLI WeatherUpdater (contrat compatible avec BioSIM)
+    ├── test/                # GoogleTest + données de test (réponses HTTP enregistrées)
+    └── docker/              # image dédiée (tâche planifiée)
+```
+
+Cibles CMake : `WBSFWeatherUpdaterCore` (bibliothèque), `WeatherUpdater` (CLI), `WBSFWeatherUpdaterTest`. Le module ne dépend que des bibliothèques publiques du noyau (`WBSFBasic`, `WBSFGeomatic`, `WBSFWeatherBased`), jamais de `UI`.
+
+#### Frontières et contrats à figer
+
+| Contrat | Règle |
+|---|---|
+| **Ligne de commande** | Garder `WeatherUpdater "<projet>" -e -l "<log>"` (contrat utilisé par `CWeatherUpdate::Execute`). `-Show` sans effet sous Linux |
+| **Format du projet XML** | `<WeatherUpdater version="2">` et noms des tâches/paramètres inchangés (`CWeatherUpdate::GenerateWUProject` les écrit). Tests aller-retour |
+| **Format des bases météo produites** | Défini et lu par `WBSFWeatherBased` (noyau), pas par le module. Le module écrit via ces classes |
+| **Localisation de l'exécutable** | `Simulation/WeatherUpdater.cpp` trouve aujourd'hui l'exécutable via le registre Windows (`CRegistry::WEATHER_UPDATER`) → remplacer par un chemin configurable (argument ou `WBSF_WEATHERUPDATER`) |
+| **Secrets** | Identifiants des services hors du XML : variables d'environnement ou secrets du conteneur |
+
+#### Code à déplacer vers le noyau ou à remplacer avant l'extraction
+
+| Utilisé par les tâches | Origine | Destination |
+|---|---|---|
+| `UI/Common/UtilWWW.h` (54 inclusions), `UtilWin.h` (10) | IHM MFC | Variantes curl → `WBSFWeatherUpdater/src/Network` sur libcurl ; utilitaires de fichiers → `Basic/UtilStd` |
+| `UI/Common/SYShowMessage.h` (58 inclusions) | IHM MFC | `ERMsg` + `CCallback` + `spdlog` (§7.2) |
+| `Basic/FileStamp`, `Basic/ExtractLocationInfo`, `Basic/decode_html_entities_utf8` | absents de la cible | Porter dans `WBSFBasic` (phase 3) |
+| `Geomatic/TimeZones`, `ProjectionTransformation`, `ShapeFileBase`, `GDALBasic`, `GridInterpolBase`, `UniversalKriging`, `Variogram` | absents de la cible | Porter ou remplacer dans `WBSFGeomatic` (phase 3 ; `TimeZones` → `std::chrono`, `GDALBasic` → `GDALDatasetEx`) |
+| `Basic/Registry`, `Basic/Timer`, `Basic/units.hpp` | Windows / remplaçables | Configuration fichier/environnement, `std::chrono`, bibliothèque d'unités (§7.2) |
+| `Simulation/MonthlyMeanGrid`, `WeatherGeneration` (quelques tâches) | `Simulation` | Attendre la phase 4, ou isoler ces tâches dans un lot tardif |
+| `7za.exe`, `WinExecWait` | binaires Windows | `minizip-ng`/`libarchive`, `boost::process` |
+
+Le détail du refactoring interne (déduplication des familles de tâches, découpage des gros fichiers, sécurité des identifiants) reste celui de `WeatherUpdater-refactoring-plan.md`. La seule différence : la cible n'est plus `wbsTools/WeatherUpdater` avec MFC, mais le module `WBSFWeatherUpdater` sans MFC sous Linux.
 
 Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI, `tclap` + JSON), `ModelExecution` (présent mais **non référencé** dans `WBSFTools/CMakeLists.txt`), `BioSIM_APITest`.
 
@@ -370,6 +437,7 @@ La conteneurisation renforce l'objectif Linux : une image qui fonctionne prouve 
 | Utilisateur | Non root (`USER wbsf`) |
 | Volumes | `/data` (bases météo, entrées), `/output` (résultats) |
 | Point d'entrée | Outils CLI (`WeatherGenerator`, `ModelExecution`, future CLI `BioSIM`) |
+| Images | Deux images : `wbsf` (simulation : outils, `BioSIM_API`, modèles) et `wbsf-weatherupdater` (module §5.1 : mise à jour des bases météo, accès réseau et secrets, exécutée en tâche planifiée). Elles partagent l'étape `build` et le volume `/data` |
 | Cache vcpkg | Cache binaire vcpkg (GitHub Actions ou registre) pour éviter de tout recompiler à chaque build |
 | Conteneur de développement | `.devcontainer/` basé sur l'étape `build`, utilisé comme environnement Linux de référence (tâche 0.7) |
 | Publication | Image versionnée et publiée par la CI dans un registre (ex. GitHub Container Registry) |
@@ -470,7 +538,7 @@ Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 l.) et `WBSFS
 | 4.5 | Cartographie : `Mapping` | 4.3, `Geomatic` (phase 3) |
 | 4.6 | Paramétrisation : `ModelParameterization`, `InsectParameterization` (7 756 l.) | 4.3, `SimulatedAnnealing` |
 | 4.7 | Dispersion : `Dispersal`, `ATM` (6 020 l., `cctz` → `std::chrono`) puis `WSBDispersal` (phase 2) | 4.3 |
-| 4.8 | `Simulation/WeatherUpdater` (pont vers les tâches) | plan WeatherUpdater |
+| 4.8 | `Simulation/WeatherUpdater` (lance la CLI du module `WBSFWeatherUpdater`, chemin configurable au lieu du registre) | §5.1 |
 | 4.9 | CLI `BioSIM` sans IHM : charger un projet BioSIM et l'exécuter | 4.2–4.7 |
 
 Points d'attention : séparer la logique de `Graph`, `Mapping` et des exports des dépendances MFC ; supprimer les `#include` de ressources (`WeatherBasedSimulationString.h`, `.rc`) en remplaçant les chaînes de ressources par des constantes ou un catalogue de messages.
@@ -483,8 +551,24 @@ Critère de fin : un projet BioSIM de référence (génération météo + modèl
 |---|---|
 | 5.1 | Vérifier l'équivalence `CompressWeatherDatabase` ↔ `CompressWeather` |
 | 5.2 | Porter `xls2csv`, `ZeligWeather` selon les besoins confirmés |
-| 5.3 | `WeatherUpdater` : extraire `Tasks` en bibliothèque sans MFC + CLI (étapes 4–5 de `WeatherUpdater-refactoring-plan.md`) |
+| 5.3 | `WeatherUpdater` : voir la phase 5bis (module à part) |
 | 5.4 | Réécrire en CLI la logique utile de `MatchStations`, `MiniTab2CSV`, `TDate` |
+
+### Phase 5bis — Module `WBSFWeatherUpdater` (§5.1)
+
+Peut démarrer dès que les dépendances de la phase 3 utilisées par les tâches sont portées. Avance en parallèle de la phase 4.
+
+| # | Tâche |
+|---|---|
+| 5b.1 | Créer `WBSFWeatherUpdater/` (CMake, option `WBSF_BUILD_WEATHERUPDATER`, CI Linux) avec `Core` (`CTaskBase`, `CTaskFactory`, lecture/écriture du projet XML) et tests aller-retour du format |
+| 5b.2 | Couche `Network` sur libcurl (HTTP, FTP, liste de fichiers, reprise) remplaçant WinINet/`UtilWWW` ; tests avec réponses enregistrées |
+| 5b.3 | CLI `WeatherUpdater` respectant le contrat `"<projet>" -e -l "<log>"` |
+| 5b.4 | Porter les tâches **par famille** (étape 6 du plan WeatherUpdater) : réseaux de stations (EnvCan, GHCN, NOAA, provinces), GRIB (HRDPS, HRRR…), CMIP/GCM, outils (`CreateDailyDB`, `MergeWeather`, `QualityControl`…) |
+| 5b.5 | Identifiants hors du XML (variables d'environnement, secrets du conteneur) |
+| 5b.6 | Image Docker dédiée (§8.2) exécutable en tâche planifiée (cron, Kubernetes `CronJob`) |
+| 5b.7 | `Simulation/WeatherUpdater.cpp` (phase 4.8) appelle la CLI du module |
+
+Critère de fin : sous Linux, la CLI met à jour une base météo de test à partir de réponses enregistrées, et les tâches réelles prioritaires tournent dans l'image dédiée.
 
 ### Phase 6 — IHM *(hors portage initial — décision requise)*
 
@@ -539,12 +623,13 @@ Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce so
 | 3 — Compléter Basic/Geomatic/ModelBase + remplacements §7.2 | 25–40 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
 | 4 — FileManager + Simulation | 40–60 | 3 (pour 4.5 et 4.7) | lots 4.4, 4.6, 4.7 entre eux |
 | 5 — Outils CLI (hors WeatherUpdater) | 10–15 | 3 | — |
-| 5.3 — WeatherUpdater | voir son plan dédié | 3, 4.8 | — |
+| 5bis — Module `WBSFWeatherUpdater` | 40–60 (cohérent avec les étapes 0–9 du plan WeatherUpdater, 39–60 j ; à réviser car ce plan ne visait pas Linux) | 3 (dépendances des tâches) | avec 4 |
 | 6 — IHM | décision ; réécriture ≥ 100 | 4 | — |
 | 7 — Données et installation | 3–5 | 2, 4.5 | — |
 | 8 — Conteneurisation | 5–8 | 0.7, 4, 7 | squelette dès la phase 0 |
 | 9 — Bascule | 3–5 | toutes | — |
 | **Total hors IHM et WeatherUpdater** | **≈ 115–175** | | |
+| **Total avec le module `WBSFWeatherUpdater`** | **≈ 155–235** | | |
 
 Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la phase 6 étant décidée séparément. Les remplacements par des bibliothèques externes (§7) réduisent le volume à porter en phases 3 et 4 : ils sont comptés dans les estimations ci-dessus.
 
