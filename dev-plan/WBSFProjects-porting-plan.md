@@ -1,0 +1,418 @@
+# Plan de portage — `WeatherBasedSimulationFramework` → `WBSFProjects` (Linux)
+
+> Date : 2026-11-30
+> Source : `xmalet-nrcan/WeatherBasedSimulationFramework` (branche `master`, dernier commit amont `9ae6225` du 2026-10-16)
+> Cible : `xmalet-nrcan/WBSFProjects` (branche `main`, dernier commit `e22abed` du 2026-06-29)
+> Portée : répertoires principaux `wbs`, `wbsTools`, `wbsModels` ; répertoires secondaires `bin`, `external`
+> Outil de mesure : `dev-plan/scripts/compare_trees.py` (permet de régénérer les chiffres de ce document)
+
+---
+
+## 0. Résumé
+
+`WBSFProjects` est déjà un portage partiel et avancé : le **noyau de calcul** (bibliothèques `WBSFBasic`, `WBSFGeomatic`, `WBSFModelBased`, `WBSFWeatherBased`), **l'API `BioSIM_API`** et **la quasi-totalité des modèles** compilent sous Linux et Windows avec CMake + vcpkg, avec une CI (Windows 2022 + Ubuntu) et des tests de non-régression des modèles.
+
+Le travail restant se répartit en quatre blocs :
+
+1. **Resynchroniser** ce qui est déjà porté : la source a continué d'évoluer après l'import (29 commits sur `wbs`, 21 sur `wbsModels`, 22 sur `wbsTools` depuis le 2026-03-02). Ces changements doivent être reportés à la main, car le code cible a été reformaté et réécrit (pas de fusion Git possible).
+2. **Compléter les modèles** : 4 modèles/variantes absents, 7 fichiers `.mdl` absents, 44 `.mdl` divergents.
+3. **Porter le moteur de simulation non graphique** (`FileManager`, `Simulation`, et le reste de `Basic`/`Geomatic`/`ModelBase`) : ~80 000 lignes absentes de la cible, dont une partie à remplacer plutôt qu'à porter.
+4. **Décider du sort des applications MFC** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater`) : ~71 000 lignes d'IHM non portables en l'état.
+
+Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente à chaque commit amont), puis le bloc 3 module par module, et garder le bloc 4 hors du portage initial (Windows seulement, décision séparée).
+
+---
+
+## 1. Correspondance des répertoires
+
+| Source (`WeatherBasedSimulationFramework`) | Cible (`WBSFProjects`) | État |
+|---|---|---|
+| `wbs/src/Basic` | `WBSF/src/Basic` + `WBSF/src/WeatherBased` | Partiel : 123 / 172 fichiers portés |
+| `wbs/src/Geomatic` | `WBSF/src/Geomatic` | Partiel : 19 / 64 fichiers portés |
+| `wbs/src/ModelBase` | `WBSF/src/ModelBased` + `WBSF/src/WeatherBased` | Presque complet : 48 / 56 |
+| `wbs/src/Simulation` | `WBSF/src/WeatherBased` (4 fichiers seulement) | Très partiel : 4 / 57 |
+| `wbs/src/FileManager` | — | Absent : 0 / 30 |
+| `wbs/src/RangerLib` | — | Absent : 0 / 35 |
+| `wbs/src/UI` (MFC) | — | Absent : 0 / 243 |
+| `wbs/test` (MS Unit Test) | `WBSF/test` (GoogleTest) | Réécrit |
+| `wbsModels/*` | `WBSFModels/src/*` | Presque complet (voir §4) |
+| `wbsTools/BioSIM_API` | `WBSFTools/BioSIM_API` | Porté, divergé |
+| `wbsTools/CompressWeatherDatabase` | `WBSFTools/CompressWeather` | Équivalent probable, à vérifier |
+| — | `WBSFTools/WeatherGenerator`, `WBSFTools/ModelExecution` | Nouveaux outils CLI de la cible |
+| `wbsTools/BioSIM_API_CLI`, `TestBioSIMAPI` | `WBSFTools/BioSIM_APITest` (GoogleTest) | Remplacé |
+| autres `wbsTools/*` | — | Absents (voir §5) |
+| `bin/Releasex64/Models` | `WBSFInstall/Models` | Presque complet (voir §4.3) |
+| `bin/Releasex64/{Layers,Palette,zoneinfo}` | — | Absents (voir §6.1) |
+| `bin/Releasex64/bin` (DLL Windows) | vcpkg | Remplacé |
+| `external/*` + `extLibs/ExternalCode/*.7z` | `vcpkg.json` + sources intégrées dans `WBSF/src/Basic` | Partiellement remplacé (voir §6.2) |
+
+---
+
+## 2. Architecture cible (référence à respecter)
+
+| Élément | Source | Cible |
+|---|---|---|
+| Build | `.sln`/`.vcxproj` + CMake partiel (Windows, `/MP`, MFC) | CMake ≥ 3.25 seul, `CMakePresets.json` (`vs2022`, `linux-debug`, `linux-release`) |
+| Standard | C++17 | C++20 |
+| Dépendances | `.7z` à extraire dans `external/` (gdal, boost, dlib, lib64…) | `vcpkg.json` (boost-*, gdal, gtest, gsl) + overlay `libaec` |
+| Bibliothèques | `Basic`, `Geomatic`, `ModelBase`, `FileManager`, `Simulation`, `RangerLib`, `wbsUI` | `WBSFBasic`, `WBSFGeomatic`, `WBSFModelBased`, `WBSFWeatherBased` (statiques) |
+| Modèles | DLL, liées aux libs statiques | Bibliothèques partagées liées à `BioSIM_API` (partagée) pour éviter les doubles libérations de globales à la sortie (commit `7622575`) |
+| Tests | MS Unit Test (`WBSF_UnitTest`) | GoogleTest : `WBSFTest` + `BioSIM_APITest` (71 tests de modèles, données dans `testData`) |
+| CI | badge GitHub Actions (Windows) | `.github/workflows/cmake.yml` : matrice `windows-2022` / `ubuntu-latest`, build + `ctest` |
+| Installation | `CopyInstall.bat` | règles `install()` dans `CMakeLists.txt` racine → `package/` |
+
+Toute pièce portée doit entrer dans ce cadre : pas de `.vcxproj`, pas de MFC, dépendances via vcpkg, tests GoogleTest.
+
+---
+
+## 3. `wbs` → `WBSF`
+
+### 3.1 Mesures fichier par fichier (`wbs/src` ↔ `WBSF/src`)
+
+Appariement par nom de fichier (insensible à la casse). « Modifié » = contenu différent après normalisation des fins de ligne.
+
+| Module source | Fichiers | Identiques | Modifiés | Absents de la cible | Lignes absentes |
+|---|---:|---:|---:|---:|---:|
+| `Basic` | 172 | 5 | 118 | 49 | 14 500 |
+| `Geomatic` | 64 | 1 | 18 | 45 | 25 814 |
+| `ModelBase` | 56 | 0 | 48 | 8 | 1 403 |
+| `Simulation` | 57 | 0 | 4 | 53 | 34 217 |
+| `FileManager` | 30 | 0 | 0 | 30 | 3 015 |
+| `RangerLib` | 35 | 0 | 0 | 35 | 48 642 |
+| `UI` (MFC) | 243 | 0 | 0 | 243 | 71 270 |
+| racine (`wbs_version.h`, `WeatherBasedSimulation*.h`) | 3 | 0 | 0 | 3 | 1 506 |
+| **Total** | **660** | **6** | **188** | **466** | **~200 000** |
+
+Déplacements constatés vers `WBSF/src/WeatherBased` : 45 fichiers de `Basic` (bases météo, normales, degrés-jours, ETc, saison de croissance…), 4 de `ModelBase` (`MTClim43`, `SnowMelt`) et 4 de `Simulation` (`WeatherGenerator`, `WeatherGradient`).
+
+Fichiers propres à la cible (128) : `muparser` (remplace `MTParser`), `pugixml` et `xml.hpp` (remplacent `XMLite`/`zenXml`), `nlohmann/json`, `tclap` (ligne de commande), `KMeanLocal` et `Newmat` (rapatriés de `external`), `mpfit`, `Sun`, `tortellini.hh`, `Geomatic/GDALDatasetEx` (remplace `GDALBasic`), `Geomatic/ShapeFile` (remplace `ShapeFileBase`), `Geomatic/LandTrendCore|Util`, `ModelBased/InitialPopulation`, `WBSFconfig.h`.
+
+### 3.2 Nature des transformations déjà appliquées dans la cible
+
+Ces transformations servent de **recette** pour la suite du portage :
+
+| Transformation | Exemple observé |
+|---|---|
+| Suppression de `stdafx.h`, `wtypes.h`, `crtdbg.h`, `windows.h` | `Basic/UtilStd.h` |
+| `ASSERT`/`VERIFY`/`_ASSERTE` → `assert` | `Basic/UtilStd.h` |
+| Constantes communes centralisées | `WBSFconfig.h` (`NOT_INIT`, `UNKNOWN_POS`, `strcasecmp` sous MSVC) |
+| `WinExecWait`/`CreateProcess` → `boost::process` | `Basic/UtilStd.cpp` |
+| `XMLite`/`zenXml` → `pugixml` | `Basic/xml.hpp` |
+| `MTParser` → `muparser` (`MUPARSER_STATIC`) | `Basic/muparser` |
+| `GDALBasic` → `GDALDatasetEx` | `Geomatic/GDALDatasetEx.*` |
+| `CString`/`_T()` retirés du noyau | 0 fichier `CString` dans `WBSF/src` |
+| Reformatage complet (accolades, indentation) | `ModelBased/EntryPoint.h` ; >50 % des lignes diffèrent sur 144 fichiers |
+| Noms de fichiers sans espaces ni parenthèses | modèles et `.mdl` |
+| Noms de classes de modèles uniques (collision de symboles sous Linux) | `CSnowMelt` → `CSnowMeltModel` (commit `39f160e`) |
+
+Conséquence : **aucune fusion Git automatique n'est possible** entre les deux dépôts. Tout report de changement amont se fait par lecture du diff source et réapplication manuelle.
+
+### 3.3 Dérive amont depuis l'import
+
+L'import des sous-modules dans `WBSFProjects` date du 2026-03-02 (commit `411f10a`). Le code de `WBSF` provient d'un instantané antérieur (sous-modules suivis depuis 2025-12-05). La liste ci-dessous est donc un **minimum** ; la date exacte du point de bifurcation reste à établir (étape 0.2).
+
+Fichiers non-IHM de `wbs/src` modifiés en amont depuis le 2026-03-02 :
+
+| Statut cible | Fichiers |
+|---|---|
+| Déjà portés → **report à faire** | `Basic/AdvancedNormalStation.*`, `Basic/CallcURL.*`, `Basic/ModelStat.*`, `Basic/SimulatedAnnealing.*`, `Basic/UtilMath.cpp`, `Basic/UtilStd.*`, `Basic/UtilTime.cpp`, `Basic/WeatherStation.*`, `Geomatic/LandsatDataset2.*`, `Geomatic/Projection.cpp`, `Geomatic/UtilGDAL.cpp`, `ModelBase/BioSIMModelBase.*`, `ModelBase/DevRateEquation.*`, `ModelBase/EquationTableLookup.*`, `ModelBase/IndividualBase.h`, `ModelBase/ModelDistribution.*`, `ModelBase/SurvivalEquation.*` |
+| Pas encore portés → prendre la version amont au moment du portage | `Geomatic/GDALBasic.*`, `Simulation/ATM.*`, `Simulation/Dispersal.*`, `Simulation/InsectParameterization.*`, `Simulation/Mapping.cpp`, `Simulation/ModelParameterization.*`, `Simulation/MonthlyMeanGrid.*`, `Simulation/WGInputAnalysis.*` |
+
+Changements fonctionnels notables à reporter : ordre aléatoire des paramètres et facteur de réduction dans le recuit simulé, suppression des `INF`/`NA` dans les équations de développement et les distributions, correction des codes d'erreur cURL, option `begin/middle/end` pour le remplissage des données manquantes, écart-type du vent des normales en log, correction de `WinExecWait`.
+
+### 3.4 Dépendances et pièges Linux identifiés dans le code restant
+
+| Piège | Mesure | Traitement |
+|---|---|---|
+| Inclusions avec mauvaise casse (`basic/`, `geomatic/`, `Filemanager/`) | 88 fichiers non-IHM | Corriger au portage. Ajouter un job CI Linux qui échoue dès la première occurrence |
+| Séparateurs `\` dans les `#include` | ex. `hxGrid/interface\IAgent.h` | Corriger |
+| API Win32 dans le noyau | `WinExecWait` ×14, `Sleep` ×11, `MultiByteToWideChar`/`WideCharToMultiByte` ×16, `_splitpath` ×4, `GetTempPath` ×4, `CreateProcess` ×3 | `boost::process`, `std::this_thread::sleep_for`, `std::filesystem`, conversions UTF-8 |
+| `hxGrid` (calcul distribué COM/Windows) | `Basic/hxGrid.h`, `Geomatic/Variogram.cpp`, `GridInterpolBase.cpp`, `UniversalKriging.cpp`, `ModelBase/BioSIMModelBase.cpp` | Supprimer. Remplacer par OpenMP (`Basic/OpenMP.h` existe) |
+| `cctz` | `Simulation/ATM.cpp` | `std::chrono` C++20 (`tzdb`) ou port vcpkg `cctz` |
+| `Eigen` | `Geomatic/tps.hpp` | Ajouter `eigen3` à `vcpkg.json` |
+| `dlib` | `Geomatic/Variogram.cpp` (`dlib/svm.h`) | Ajouter `dlib` à `vcpkg.json`, ou réécrire la partie concernée |
+| `MTParser` | 4 fichiers `Geomatic`, 2 `Simulation` | Passer à `muparser` (déjà dans la cible) |
+| Encodage Latin‑1/CP1252 | visible jusque dans la cible (`R�mi`) | Conversion UTF-8 systématique des fichiers touchés |
+| Collisions de symboles entre bibliothèques partagées | cas `CSnowMelt` | Noms de classes uniques ; étudier `-fvisibility=hidden` |
+
+---
+
+## 4. `wbsModels` → `WBSFModels`
+
+### 4.1 Répertoires
+
+- Source : 56 répertoires, dont 8 sans `CMakeLists.txt` (`CreateBioSIMDatabase`, `Entomophaga_maimaiga`, `IPSTypographus`, `IstochetaAldrichi`, `Laricobius spp`, `SPB Infestation Index`, `SpottedLanternfly`, `WaterBalance`). 99 bibliothèques CMake, 112 `.vcxproj`.
+- Cible : 47 répertoires, tous sous CMake, 110 bibliothèques.
+
+Réorganisations déjà faites dans la cible (à ne pas défaire) :
+
+| Source | Cible |
+|---|---|
+| `AllenWave`, `BlueStain`, `ClimateMoistureIndex`, `Climdex`, `UnderbarkTemperature` | regroupés dans `src/Climatic` |
+| `SpuceBudwormManitoba` (faute de frappe) | `src/SpruceBudworm` (cible `SpruceBudwormManitoba`) |
+| `Climatic/LAI*` | `src/LeafAreaIndex` |
+| `Biophysical site indices (Ecoloap)`, `Popillia Japonica`, `SPB Infestation Index` | noms sans espaces |
+| `HemlockWoollyAdelgid` / `HWAPhenology` | `HemlockWoollyAdelgidColdTolerance` / `HemlockWoollyAdelgidPhenology` |
+| `*-OBL-SBW` | `*_OBL_SBW` |
+
+### 4.2 Éléments absents de la cible
+
+| Élément source | Taille | Origine | Action |
+|---|---|---|---|
+| `GypsyMothEggHatch/` | 7 fichiers, 1 300 l. | ajouté en amont (2026-09) | Porter (nouvelle bibliothèque + `.mdl` + test) |
+| `GypsyMoth/SaintAmantModel.*` | 2 fichiers | ajouté en amont (2026-09), modèle par défaut | Porter dans `GypsyMothLib` |
+| `WesternSpruceBudworm/WSBDispersal.*` | 2 fichiers | ajouté en amont (2026-07) | Porter (dépend de `Simulation/Dispersal`, voir §3) |
+| `IstochetaAldrichi/` | 6 fichiers, 1 251 l. | modifié en amont, sans CMake | Porter |
+| `HemlockLooperRemi/` | 2 fichiers, 384 l. | variante expérimentale | Décision : porter ou abandonner |
+| `CreateBioSIMDatabase/` | 2 fichiers, 277 l. | modèle utilitaire (`CreateNormalsDatabase.mdl`) | Porter si la création de normales via BioSIM est requise |
+| `Climatic/ClimaticFromTPOnly.*` | 2 fichiers | ancien | Décision : porter ou abandonner |
+| `Climatic/UnitTest` | MS Unit Test | — | Réécrire en GoogleTest dans `BioSIM_APITest` |
+
+### 4.3 Fichiers `.mdl` (`bin/Releasex64/Models` ↔ `WBSFInstall/Models`)
+
+Les `.mdl` ont été renommés dans la cible (espaces supprimés). Après normalisation des noms :
+
+| Statut | Nombre |
+|---|---:|
+| Identiques | 136 |
+| Contenu divergent | 44 |
+| Absents de la cible | 7 : `CreateNormalsDatabase`, `GypsyMothEggHatch`, `GypsyMothEggHatch(param)`, `IstochetaAldrichi`, `IstochetaAldrichi(param)`, `LaricobiusNigrinus_LarvalSampling`, `WesternSpruceBudwormDispersal` |
+| Renommés (correspondance manuelle) | 3 : `Climate Mosture Index (Annual)` → `ClimateMoistureIndex(Annual)`, `HemlockWoollyAdelgid (Annual/Daily)` → `HWAColdTolerance(Annual/Daily)` |
+
+Les 44 divergences mêlent changements de nom de DLL (`<EXE>`) voulus par la cible et changements de paramètres amont (Laricobius, Leucotaraxis, Gypsy Moth, Western Spruce Budworm…). Il faut les trier une par une.
+
+### 4.4 Dérive amont des modèles depuis le 2026-03-02
+
+Fichiers `.cpp/.h` modifiés par modèle : `GypsyMoth` 9, `WesternSpruceBudworm` 8, `SpruceBudworm` 8, `GypsyMothEggHatch` 7, `LeucotaraxisPiniperda` 6, `LeucotaraxisArgenticollis` 6, `LaricobiusOsakensis` 6, `LaricobiusNigrinus` 6, `IstochetaAldrichi` 6, `CreateBioSIMDatabase` 6, `AprocerosLeucopoda` 6, `Popillia Japonica` 4, `MPB` 4, `HemlockLooper` 4, `WhitemarkedTussockMoth` 3, `Tranosema` 3, `ObliqueBandedLeafroller` 3, `MeteorusTrachynotus` 3, `ForestTentCaterpillar` 3, `ActiaInterrupta` 3, `Climatic` 2. Plus 14 `.mdl` modifiés.
+
+---
+
+## 5. `wbsTools` → `WBSFTools`
+
+| Outil source | Lignes | Technologie | État cible | Décision proposée |
+|---|---:|---|---|---|
+| `BioSIM_API` | 1 626 | DLL C++ | Porté, divergé (925 lignes de diff dans `.cpp`, 224 dans `.h`) | Reporter les changements amont |
+| `CompressWeatherDatabase` | 376 | console | `CompressWeather` | Vérifier l'équivalence fonctionnelle |
+| `xls2csv` | 248 | console | absent | Porter (dépend de `libxls` → vcpkg) ou remplacer par un script |
+| `ZeligWeather` | 510 | DLL | absent | Porter si un consommateur existe |
+| `Azure_Weather` | 202 | DLL | absent | Vérifier l'usage. Sinon abandonner |
+| `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | Suivre `dev-plan/WeatherUpdater-refactoring-plan.md` : extraire `Tasks` en bibliothèque sans MFC + CLI ; IHM hors portage |
+| `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§7, phase 4) et une CLI |
+| `BioSIM_API_CLI` | 2 238 | C++/CLI + C# | absent | Non portable (C++/CLI). Abandonner ou remplacer par une liaison Python/C |
+| `TestBioSIMAPI` | 267 | C# | remplacé par `BioSIM_APITest` | Abandonner |
+| `DailyEditor`, `HourlyEditor`, `NormalsEditor` | 18 148 | MFC | absent | Hors portage (IHM) |
+| `MatchStations` | 13 305 | MFC | absent | Extraire la logique en CLI si besoin. IHM hors portage |
+| `MiniTab2CSV`, `TDate` | 2 448 | MFC | absent | Réécrire en petites CLI si encore utilisés |
+
+Dérive amont : 48 fichiers de `WeatherUpdater`, 3 de `BioSIM`, 1 de `MiniTab2CSV` modifiés depuis le 2026-03-02.
+
+Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI, `tclap` + JSON), `ModelExecution` (présent mais **non référencé** dans `WBSFTools/CMakeLists.txt`), `BioSIM_APITest`.
+
+---
+
+## 6. Répertoires secondaires
+
+### 6.1 `bin`
+
+| Élément | Taille | Action |
+|---|---:|---|
+| `Releasex64/Models` (184 `.mdl`, 2 `.csv`, 4 `.pdf`) | 3,6 Mo | Synchroniser dans `WBSFInstall/Models` (§4.3) |
+| `Releasex64/Layers` (shapefiles Canada/USA, listes de stations) | 27 Mo | Requis par `WeatherUpdater` et la cartographie. Ajouter à `WBSFInstall/Layers` (envisager Git LFS) + règle `install()` |
+| `Releasex64/Palette` | 80 Ko | Requis par `QGISPalette`/cartographie. Ajouter à `WBSFInstall` quand `Mapping` sera porté |
+| `Releasex64/zoneinfo` | 4,1 Mo | Données `cctz`. Inutile si passage à `std::chrono` (tzdata système sous Linux) |
+| `Releasex64/bin` (`gdal19.dll`, `mfc140u.dll`, runtimes MSVC, `ShowMap.exe`) | 17 Mo | Ne pas porter : fourni par vcpkg / système |
+| `Debugx64`, `Tools`, `CreateLink.bat` | — | Ne pas porter |
+
+### 6.2 `external` et `extLibs`
+
+| Élément | Usage | Statut cible | Action |
+|---|---|---|---|
+| `KMeanLocal` | k-moyennes | intégré dans `WBSF/src/Basic/KMeanLocal` | Fait |
+| `Newmat` | algèbre linéaire | intégré dans `WBSF/src/Basic/Newmat` | Fait. À terme : remplacer par Eigen ou GSL |
+| `MTParser` | parseur d'expressions (MFC) | remplacé par `muparser` | Migrer les 6 usages restants (`Geomatic`, `Simulation`) |
+| `UltimateGrid` | grille MFC | IHM seulement | Ne pas porter |
+| `hxGrid` | calcul distribué Windows | — | Ne pas porter (OpenMP) |
+| `msvc/*.vcxproj` (`dlib`, `cctz`, `libxls`, `libisotree`, `zlib`, `JSON`, `ChartCtrl`…) | projets Windows | — | Remplacer par des ports vcpkg au besoin : `dlib`, `eigen3`, `libxls`, `zlib`/`minizip` (pour `Basic/ZIP`), `curl` (pour `CallcURL`) |
+| `extLibs/ExternalCode/*.7z` (≈ 186 Mo) | binaires/sources Windows | — | Ne pas porter. Inventaire du contenu à faire (non listé dans cette analyse) |
+
+---
+
+## 7. Plan de travail par phases
+
+Règles communes à chaque phase :
+
+- une PR par module ou par lot cohérent, CI Windows + Linux verte, `ctest` vert ;
+- code porté conforme à §3.2 (pas de MFC, pas de Win32 direct, UTF-8, inclusions à la bonne casse) ;
+- chaque fichier porté consigné dans un tableau de suivi (source, commit amont de référence, PR cible).
+
+### Phase 0 — Préparation *(prérequis)*
+
+| # | Tâche | Livrable |
+|---|---|---|
+| 0.1 | Geler un **commit de référence amont** pour le portage et le noter dans le tableau de suivi | SHA de référence |
+| 0.2 | Établir le point de bifurcation réel de `WBSF` (historique des anciens sous-modules `RNCan/WBSF`, `WBSFModels`, `WBSFTools`) | Liste complète des changements amont non reportés (complète §3.3) |
+| 0.3 | Installer le script de comparaison (`dev-plan/scripts/compare_trees.py`) et l'exécuter à chaque fin de phase | Rapport de couverture |
+| 0.4 | Ajouter `.clang-format` (reproduisant le style de la cible) et `.editorconfig` (UTF-8, LF) dans `WBSFProjects` | Fichiers de configuration |
+| 0.5 | Ajouter `ModelExecution` au CMake ou le supprimer | Arbre `WBSFTools` cohérent |
+| 0.6 | Décider du gel des nouveaux développements dans la source, ou d'une règle « double commit » pendant la transition | Règle d'équipe écrite |
+
+### Phase 1 — Resynchroniser le noyau déjà porté
+
+| # | Tâche |
+|---|---|
+| 1.1 | Reporter dans `WBSF/src` les changements amont des fichiers listés en §3.3 (Basic, Geomatic, ModelBase), un lot par module |
+| 1.2 | Reporter les changements amont de `wbsTools/BioSIM_API` dans `WBSFTools/BioSIM_API` |
+| 1.3 | Ajouter un test GoogleTest par correction fonctionnelle reportée (recuit simulé, `INF`/`NA`, cURL, remplissage des manquants) |
+
+Critère de fin : chaque fichier porté correspond au commit amont de référence, sauf différences de portage documentées.
+
+### Phase 2 — Compléter et resynchroniser les modèles
+
+| # | Tâche |
+|---|---|
+| 2.1 | Reporter la dérive amont des 21 modèles listés en §4.4 |
+| 2.2 | Porter `GypsyMothEggHatch`, `GypsyMoth/SaintAmantModel`, `IstochetaAldrichi` |
+| 2.3 | Décider pour `HemlockLooperRemi`, `ClimaticFromTPOnly`, `CreateBioSIMDatabase` |
+| 2.4 | Trier les 44 `.mdl` divergents et ajouter les 7 `.mdl` absents (noms sans espaces) |
+| 2.5 | Ajouter les règles `install()` des nouvelles bibliothèques dans le `CMakeLists.txt` racine |
+| 2.6 | Ajouter un test de non-régression par nouveau modèle dans `BioSIM_APITest` (sorties de référence produites par la version Windows source) |
+
+`WSBDispersal` attend la phase 4 (dépend de `Simulation/Dispersal`).
+
+### Phase 3 — Compléter `Basic`, `Geomatic`, `ModelBase`
+
+Trier les fichiers absents (liste en annexe A) en trois catégories :
+
+| Catégorie | Fichiers | Action |
+|---|---|---|
+| **Remplacés** par la cible | `XMLite`, `zenXml`, `UtilZen`, `xml/zen*`, `GDALBasic`, `ShapeFileBase`, `hxGrid` | Ne pas porter. Migrer les appelants vers `pugixml`, `GDALDatasetEx`, `ShapeFile`, OpenMP |
+| **Spécifiques Windows** | `Registry`, `DynamicRessource`, `GoogleDrive` (à vérifier), `CreateAnimation` (à vérifier) | Remplacer par un fichier de configuration (`tortellini`/JSON) ou abandonner |
+| **À porter** | `Psychrometrics_SI`, `units.hpp`, `Timer`, `FileStamp`, `FrequencyTable`, `QGISPalette`, `ZIP` (→ minizip), `Rijndael`, `decode_html_entities_utf8`, `ExtractLocationInfo` ; `Geomatic` : `GridInterpol*`, `IWD`, `UniversalKriging`, `Variogram`, `ThinPlateSpline`/`tps`, `SpatialRegression`, `XValidation`, `PrePostTransfo`, `ProjectionTransformation`, `OGRBasic`, `TimeZones`, `srsinfo` ; `ModelBase` : `TempGenHelp`, `GridHelp`, `SpectrumGridHelp`, `ShapeFileHelp` | Porter selon §3.2 et §3.4 |
+| **À décider** (télédétection, hors BioSIM) | `LandsatDataset1`, `LandsatCloudsCleaner`, `MODISDataset`, `See5*`, `RandomForest` + `RangerLib` (48 642 l.) | Porter seulement si `GeomaticTools` doit suivre sous Linux |
+
+Ajouts vcpkg attendus : `eigen3`, `dlib` (ou réécriture), `minizip`, `curl` si absent de l'arbre GDAL.
+
+### Phase 4 — Moteur de simulation sans IHM (`FileManager` + `Simulation`)
+
+Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 l.) et `WBSFSimulation` (53 fichiers, 34 217 l.), dans cet ordre :
+
+| Lot | Contenu | Dépendances |
+|---|---|---|
+| 4.1 | `FileManager/*` (gestionnaires de répertoires) | `Basic` |
+| 4.2 | Socle d'exécution : `Executable`, `ExecutableFactory`, `ExecutableGroup`, `DBBase`, `Result`, `SectionData`, `BioSIMProject`, `LoadStaticData` | 4.1 |
+| 4.3 | Exécutions de base : `WeatherGeneration`, `ModelExecution`, `Export`, `CopyExport`, `ImportData`, `MergeExecutable`, `Script` | 4.2, `WeatherBased` |
+| 4.4 | Analyses : `Analysis`, `FunctionAnalysis`, `WGInputAnalysis`, `MonthlyMeanGrid`, `Graph` (partie données seulement) | 4.3 |
+| 4.5 | Cartographie : `Mapping` | 4.3, `Geomatic` (phase 3) |
+| 4.6 | Paramétrisation : `ModelParameterization`, `InsectParameterization` (7 756 l.) | 4.3, `SimulatedAnnealing` |
+| 4.7 | Dispersion : `Dispersal`, `ATM` (6 020 l., `cctz` → `std::chrono`) puis `WSBDispersal` (phase 2) | 4.3 |
+| 4.8 | `Simulation/WeatherUpdater` (pont vers les tâches) | plan WeatherUpdater |
+| 4.9 | CLI `BioSIM` sans IHM : charger un projet BioSIM et l'exécuter | 4.2–4.7 |
+
+Points d'attention : séparer la logique de `Graph`, `Mapping` et des exports des dépendances MFC ; supprimer les `#include` de ressources (`WeatherBasedSimulationString.h`, `.rc`) en remplaçant les chaînes de ressources par des constantes ou un catalogue de messages.
+
+Critère de fin : un projet BioSIM de référence (génération météo + modèle + export) donne sous Linux les mêmes résultats que sous Windows, à une tolérance définie près.
+
+### Phase 5 — Outils en ligne de commande
+
+| # | Tâche |
+|---|---|
+| 5.1 | Vérifier l'équivalence `CompressWeatherDatabase` ↔ `CompressWeather` |
+| 5.2 | Porter `xls2csv`, `ZeligWeather` selon les besoins confirmés |
+| 5.3 | `WeatherUpdater` : extraire `Tasks` en bibliothèque sans MFC + CLI (étapes 4–5 de `WeatherUpdater-refactoring-plan.md`) |
+| 5.4 | Réécrire en CLI la logique utile de `MatchStations`, `MiniTab2CSV`, `TDate` |
+
+### Phase 6 — IHM *(hors portage initial — décision requise)*
+
+`wbs/src/UI` (243 fichiers, 71 270 l.), `BioSIM`, `WeatherUpdater` (IHM), les éditeurs et `MatchStations` reposent sur MFC et `UltimateGrid`. Trois options :
+
+1. **Garder les IHM Windows** dans le dépôt source, en les faisant consommer les bibliothèques de `WBSFProjects` (recommandé à court terme) ;
+2. réécrire en Qt (multiplateforme, coût élevé) ;
+3. remplacer par une IHM web au-dessus de `BioSIM_API`.
+
+### Phase 7 — Données d'exécution et installation
+
+| # | Tâche |
+|---|---|
+| 7.1 | Ajouter `Layers` et `Palette` à `WBSFInstall` (Git LFS conseillé pour 27 Mo de shapefiles) avec règles `install()` |
+| 7.2 | Retirer la dépendance à `zoneinfo` (tzdata système) |
+| 7.3 | Documenter dans `README.md` les données requises à l'exécution (`PROJ_LIB`, `Layers`, `Models`) |
+
+### Phase 8 — Bascule
+
+| # | Tâche |
+|---|---|
+| 8.1 | Relancer `compare_trees.py` : tout fichier source non-IHM est porté, remplacé ou abandonné avec justification |
+| 8.2 | Déclarer `WBSFProjects` dépôt de référence. Rediriger les nouveaux développements |
+| 8.3 | Archiver ou réduire le dépôt source aux IHM Windows |
+
+---
+
+## 8. Séquencement et effort indicatif
+
+Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce sont des ordres de grandeur à réviser après la phase 0.
+
+| Phase | Effort | Dépend de | Parallélisable |
+|---|---:|---|---|
+| 0 — Préparation | 3–5 | — | — |
+| 1 — Resynchronisation noyau | 8–12 | 0 | avec 2 |
+| 2 — Modèles | 10–15 | 0, 1 (pour `ModelBase`) | avec 1 |
+| 3 — Compléter Basic/Geomatic/ModelBase | 20–30 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
+| 4 — FileManager + Simulation | 40–60 | 3 (pour 4.5 et 4.7) | lots 4.4, 4.6, 4.7 entre eux |
+| 5 — Outils CLI (hors WeatherUpdater) | 10–15 | 3 | — |
+| 5.3 — WeatherUpdater | voir son plan dédié | 3, 4.8 | — |
+| 6 — IHM | décision ; réécriture ≥ 100 | 4 | — |
+| 7 — Données et installation | 3–5 | 2, 4.5 | — |
+| 8 — Bascule | 3–5 | toutes | — |
+| **Total hors IHM et WeatherUpdater** | **≈ 100–150** | | |
+
+Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8**, la phase 6 étant décidée séparément.
+
+---
+
+## 9. Risques et mesures
+
+| Risque | Mesure |
+|---|---|
+| La dérive amont continue pendant le portage | Commit de référence (0.1), règle de transition (0.6), report par lots fréquents |
+| Pas d'ancêtre commun Git → reports manuels coûteux et sujets aux oublis | Tableau de suivi par fichier, rapport `compare_trees.py` à chaque phase |
+| Écarts numériques Windows/Linux (bibliothèque mathématique, ordre des `std::map`/`unordered_map`, aléatoire) | Tests de référence avec tolérance ; graines aléatoires fixées ; comparaison sur projets réels |
+| Symboles dupliqués entre bibliothèques partagées (crash à la sortie) | Lier les modèles à `BioSIM_API` partagé (déjà fait) ; noms de classes uniques ; visibilité des symboles |
+| Casse des chemins et noms avec espaces | Job CI Linux ; normalisation des noms (déjà amorcée pour modèles et `.mdl`) |
+| Dépendances lourdes (`dlib`, `RangerLib`, `See5`) peu utilisées | Les classer « à décider » et ne les porter que sur besoin confirmé |
+| Divergence des `.mdl` (nom de DLL vs paramètres) | Tri manuel, test de chargement de chaque `.mdl` dans `BioSIM_APITest` |
+| Gros volume de données dans le dépôt | Git LFS pour `Layers` et données de test |
+
+---
+
+## 10. Définition de « terminé » (par PR)
+
+- Build vert sur `vs2022` et `linux-release` en CI ; `ctest` vert.
+- Aucune nouvelle inclusion MFC/Win32 hors bloc `#ifdef _WIN32` justifié.
+- Fichiers touchés en UTF-8, formatés avec `.clang-format`, inclusions à la bonne casse.
+- Commit amont de référence cité dans la description de PR pour chaque fichier porté ou resynchronisé.
+- Test ajouté ou mis à jour pour toute logique portée ou corrigée.
+- Tableau de suivi et rapport de couverture mis à jour.
+
+---
+
+## Annexe A — Fichiers source absents de la cible (hors `UI` et `RangerLib`)
+
+Nombre de lignes (`.h` + `.cpp`) entre parenthèses.
+
+**`wbs/src/Basic` — 49 fichiers (14 500 l.)** : `CreateAnimation` (198), `DynamicRessource` (42), `ExtractLocationInfo` (49), `FileStamp` (143), `FrequencyTable` (166), `GoogleDrive` (306), `Psychrometrics_SI` (1 243), `QGISPalette` (620), `Registry` (522), `Rijndael` (1 577), `Timer` (447), `UtilZen` (196), `XMLite` (2 574), `ZIP` (712), `decode_html_entities_utf8` (429), `hxGrid` (37), `units.hpp` (1 170), `zenXml` (19), `xml/zen/*` (8 fichiers, 2 033), `xml/zenxml/*` (8 fichiers, 2 017).
+
+**`wbs/src/Geomatic` — 45 fichiers (25 814 l.)** : `GDALBasic` (3 983), `GridInterpol` (1 383), `GridInterpolBase` (1 321), `IWD` (267), `LandsatCloudsCleaner` (193), `LandsatDataset1` (1 567), `MODISDataset` (1 520), `OGRBasic` (501), `PrePostTransfo` (329), `ProjectionTransformation` (289), `RandomForest` (405), `See5defns` (462), `See5global` (293), `See5hooks` (4 885), `ShapeFileBase` (3 109), `SpatialRegression` (952), `TPSInterpolate.hpp` (157), `ThinPlateSpline` (374), `TimeZones` (384), `UniversalKriging` (814), `Variogram` (1 705), `XValidation` (159), `srsinfo` (466), `tps.hpp` (296).
+
+**`wbs/src/ModelBase` — 8 fichiers (1 403 l.)** : `GridHelp` (324), `ShapeFileHelp` (124), `SpectrumGridHelp` (375), `TempGenHelp` (580).
+
+**`wbs/src/FileManager` — 30 fichiers (3 015 l.)** : `BaseFile` (157), `DailyDirectoryManager` (121), `DirectoryManager` (928), `FileManager` (509), `GribDirectoryManager` (78), `HourlyDirectoryManager` (123), `InputDirectoryManager` (77), `LocationDirectoryManager` (219), `MapInputDirectoryManager` (89), `ModelDirectoryManager` (143), `ModelInputDirectoryManager` (105), `NormalDirectoryManager` (115), `ParametersVariationsDirectoryManager` (116), `ScriptDirectoryManager` (118), `WGInputDirectoryManager` (117).
+
+**`wbs/src/Simulation` — 53 fichiers (34 217 l.)** : `ATM` (6 020), `Analysis` (1 383), `BioSIMProject` (234), `CopyExport` (513), `DBBase` (1 381), `Dispersal` (1 053), `Executable` (1 519), `ExecutableFactory` (121), `ExecutableGroup` (154), `Export` (228), `ExportDefine.h` (72), `FunctionAnalysis` (815), `Graph` (805), `ImportData` (983), `InsectParameterization` (7 756), `LoadStaticData` (85), `Mapping` (737), `MergeExecutable` (634), `ModelExecution` (1 559), `ModelParameterization` (1 790), `MonthlyMeanGrid` (1 363), `Result` (696), `Script` (275), `SectionData` (689), `WGInputAnalysis` (1 954), `WeatherGeneration` (1 134), `WeatherUpdater` (264).
+
+## Annexe B — Régénérer les mesures
+
+```bash
+python3 dev-plan/scripts/compare_trees.py ../WeatherBasedSimulationFramework/wbs/src ../WBSFProjects/WBSF/src
+```
+
+Le script apparie les fichiers par nom (insensible à la casse) et affiche, par module source, les fichiers identiques, modifiés et absents, puis les fichiers propres à la cible. Il s'applique aussi à `wbsModels` ↔ `WBSFModels/src`.
