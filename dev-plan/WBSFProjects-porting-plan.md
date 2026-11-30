@@ -8,6 +8,30 @@
 
 ---
 
+## Glossaire des acronymes
+
+Les acronymes sont en anglais, comme dans le code. « sect. » renvoie à une section de ce document.
+
+| Acronyme | Signification |
+|---|---|
+| API | *Application Programming Interface* : interface de programmation (ex. `BioSIM_API`) |
+| CI | *Continuous Integration* : intégration continue (GitHub Actions) |
+| CLI | *Command-Line Interface* : outil en ligne de commande |
+| DLL / `.so` | Bibliothèque partagée Windows (*Dynamic-Link Library*) / Linux (*Shared Object*) |
+| GUI | *Graphical User Interface* : interface graphique (en français : IHM) |
+| LFS | *Large File Storage* : extension Git pour les gros fichiers |
+| LOC | *Lines Of Code* : lignes de code (`.h` + `.cpp`) |
+| LTS | *Long-Term Support* : version d'Ubuntu maintenue à long terme |
+| MFC | *Microsoft Foundation Classes* : bibliothèque de GUI Windows, non portable |
+| MSVC | *Microsoft Visual C++* : compilateur de Visual Studio |
+| PCH | *Precompiled Header* : en-tête précompilé |
+| PR | *Pull Request* |
+| OGR | Partie vectorielle de GDAL (shapefiles, DBF, etc.) |
+| tzdb | Base des fuseaux horaires (*time zone database*), utilisée par `std::chrono` en C++20 |
+| MB / KB | Mégaoctet / kilooctet |
+
+---
+
 ## Objectif principal : un code qui s'exécute sous Linux
 
 > **Le but du portage est que le code de `WBSFProjects` compile, s'exécute et donne des résultats corrects sous Linux.**
@@ -49,13 +73,13 @@ Le travail restant se répartit en quatre blocs :
 1. **Resynchroniser** ce qui est déjà porté : la source a continué d'évoluer après l'import (29 commits sur `wbs`, 21 sur `wbsModels`, 22 sur `wbsTools` depuis le 2026-03-02). Ces changements doivent être reportés à la main, car le code cible a été reformaté et réécrit (pas de fusion Git possible).
 2. **Compléter les modèles** : 4 modèles/variantes absents, 7 fichiers `.mdl` absents, 44 `.mdl` divergents.
 3. **Porter le moteur de simulation non graphique** (`FileManager`, `Simulation`, et le reste de `Basic`/`Geomatic`/`ModelBase`) : ~80 000 lignes absentes de la cible, dont une partie à remplacer plutôt qu'à porter.
-4. **Laisser les IHM à part** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater` IHM) : ~71 000 lignes MFC. Dans `WBSFProjects`, l'IHM est **secondaire** : elle reste pour l'instant dans le dépôt source (Windows) et pourra revenir plus tard comme module optionnel (§10, phase 6).
+4. **Laisser les GUI à part** (`wbs/src/UI`, éditeurs, `BioSIM`, `WeatherUpdater` GUI) : ~71 000 lignes MFC. Dans `WBSFProjects`, la GUI est **secondaire** : elle reste pour l'instant dans le dépôt source (Windows) et pourra revenir plus tard comme module optionnel (sect. 10, phase 6).
 
-Deux axes transverses s'ajoutent : **remplacer du code maison par des bibliothèques externes** maintenues (§7, ~61 000 lignes copiées et jusqu'à ~45 000 lignes maison en moins) et **conteneuriser** l'application (§8, image Docker Linux).
+Deux axes transverses s'ajoutent : **remplacer du code maison par des bibliothèques externes** maintenues (sect. 7, ~61 000 lignes copiées et jusqu'à ~45 000 lignes maison en moins) et **conteneuriser** l'application (sect. 8, image Docker Linux).
 
 Dans les quatre blocs, le critère de réussite est le même : **le code s'exécute sous Linux** et donne les mêmes résultats que la version Windows source.
 
-Un troisième axe transverse : **réduire le temps de build** (§9), critiqué dès les premiers développements.
+Un troisième axe transverse : **réduire le temps de build** (sect. 9), critiqué dès les premiers développements.
 
 Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente à chaque commit amont), puis le bloc 3 module par module. Le bloc 4 reste hors du portage.
 
@@ -73,16 +97,16 @@ Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente �
 | `wbs/src/RangerLib` | — | Absent : 0 / 35 |
 | `wbs/src/UI` (MFC) | — | Absent : 0 / 243 |
 | `wbs/test` (MS Unit Test) | `WBSF/test` (GoogleTest) | Réécrit |
-| `wbsModels/*` | `WBSFModels/src/*` | Presque complet (voir §4) |
+| `wbsModels/*` | `WBSFModels/src/*` | Presque complet (voir sect. 4) |
 | `wbsTools/BioSIM_API` | `WBSFTools/BioSIM_API` | Porté, divergé |
 | `wbsTools/CompressWeatherDatabase` | `WBSFTools/CompressWeather` | Équivalent probable, à vérifier |
 | — | `WBSFTools/WeatherGenerator`, `WBSFTools/ModelExecution` | Nouveaux outils CLI de la cible |
 | `wbsTools/BioSIM_API_CLI`, `TestBioSIMAPI` | `WBSFTools/BioSIM_APITest` (GoogleTest) | Remplacé |
-| autres `wbsTools/*` | — | Absents (voir §5) |
-| `bin/Releasex64/Models` | `WBSFInstall/Models` | Presque complet (voir §4.3) |
-| `bin/Releasex64/{Layers,Palette,zoneinfo}` | — | Absents (voir §6.1) |
+| autres `wbsTools/*` | — | Absents (voir sect. 5) |
+| `bin/Releasex64/Models` | `WBSFInstall/Models` | Presque complet (voir sect. 4.3) |
+| `bin/Releasex64/{Layers,Palette,zoneinfo}` | — | Absents (voir sect. 6.1) |
 | `bin/Releasex64/bin` (DLL Windows) | vcpkg | Remplacé |
-| `external/*` + `extLibs/ExternalCode/*.7z` | `vcpkg.json` + sources intégrées dans `WBSF/src/Basic` | Partiellement remplacé (voir §6.2) |
+| `external/*` + `extLibs/ExternalCode/*.7z` | `vcpkg.json` + sources intégrées dans `WBSF/src/Basic` | Partiellement remplacé (voir sect. 6.2) |
 
 ---
 
@@ -101,7 +125,7 @@ Recommandation : traiter les blocs 1 et 2 en priorité (la divergence augmente �
 
 Toute pièce portée doit entrer dans ce cadre : pas de `.vcxproj`, pas de MFC, dépendances via vcpkg, tests GoogleTest **exécutés sous Linux**.
 
-**`WBSFProjects` est d'abord sans IHM** : bibliothèques, `BioSIM_API`, modèles et outils en ligne de commande. L'IHM est secondaire. Elle reste à part pour l'instant (dépôt source, Windows). Si elle revient un jour dans `WBSFProjects`, ce sera comme module optionnel qui ne consomme que l'API publique (voir phase 6). Règle dès maintenant : **aucun code du noyau, des modèles ou des outils ne dépend d'une IHM**.
+**`WBSFProjects` est d'abord sans GUI** : bibliothèques, `BioSIM_API`, modèles et outils en ligne de commande. La GUI est secondaire. Elle reste à part pour l'instant (dépôt source, Windows). Si elle revient un jour dans `WBSFProjects`, ce sera comme module optionnel qui ne consomme que l'API publique (voir phase 6). Règle dès maintenant : **aucun code du noyau, des modèles ou des outils ne dépend d'une GUI**.
 
 ---
 
@@ -151,7 +175,7 @@ Conséquence : **aucune fusion Git automatique n'est possible** entre les deux d
 
 L'import des sous-modules dans `WBSFProjects` date du 2026-03-02 (commit `411f10a`). Le code de `WBSF` provient d'un instantané antérieur (sous-modules suivis depuis 2025-12-05). La liste ci-dessous est donc un **minimum** ; la date exacte du point de bifurcation reste à établir (étape 0.2).
 
-Fichiers non-IHM de `wbs/src` modifiés en amont depuis le 2026-03-02 :
+Fichiers non-GUI de `wbs/src` modifiés en amont depuis le 2026-03-02 :
 
 | Statut cible | Fichiers |
 |---|---|
@@ -164,7 +188,7 @@ Changements fonctionnels notables à reporter : ordre aléatoire des paramètres
 
 | Piège | Mesure | Traitement |
 |---|---|---|
-| Inclusions avec mauvaise casse (`basic/`, `geomatic/`, `Filemanager/`) | 88 fichiers non-IHM | Corriger au portage. Ajouter un job CI Linux qui échoue dès la première occurrence |
+| Inclusions avec mauvaise casse (`basic/`, `geomatic/`, `Filemanager/`) | 88 fichiers non-GUI | Corriger au portage. Ajouter un job CI Linux qui échoue dès la première occurrence |
 | Séparateurs `\` dans les `#include` | ex. `hxGrid/interface\IAgent.h` | Corriger |
 | API Win32 dans le noyau | `WinExecWait` ×14, `Sleep` ×11, `MultiByteToWideChar`/`WideCharToMultiByte` ×16, `_splitpath` ×4, `GetTempPath` ×4, `CreateProcess` ×3 | `boost::process`, `std::this_thread::sleep_for`, `std::filesystem`, conversions UTF-8 |
 | `hxGrid` (calcul distribué COM/Windows) | `Basic/hxGrid.h`, `Geomatic/Variogram.cpp`, `GridInterpolBase.cpp`, `UniversalKriging.cpp`, `ModelBase/BioSIMModelBase.cpp` | Supprimer. Remplacer par OpenMP (`Basic/OpenMP.h` existe) |
@@ -199,12 +223,12 @@ Réorganisations déjà faites dans la cible (à ne pas défaire) :
 
 | Élément source | Taille | Origine | Action |
 |---|---|---|---|
-| `GypsyMothEggHatch/` | 7 fichiers, 1 300 l. | ajouté en amont (2026-09) | Porter (nouvelle bibliothèque + `.mdl` + test) |
+| `GypsyMothEggHatch/` | 7 fichiers, 1 300 LOC | ajouté en amont (2026-09) | Porter (nouvelle bibliothèque + `.mdl` + test) |
 | `GypsyMoth/SaintAmantModel.*` | 2 fichiers | ajouté en amont (2026-09), modèle par défaut | Porter dans `GypsyMothLib` |
-| `WesternSpruceBudworm/WSBDispersal.*` | 2 fichiers | ajouté en amont (2026-07) | Porter (dépend de `Simulation/Dispersal`, voir §3) |
-| `IstochetaAldrichi/` | 6 fichiers, 1 251 l. | modifié en amont, sans CMake | Porter |
-| `HemlockLooperRemi/` | 2 fichiers, 384 l. | variante expérimentale | Décision : porter ou abandonner |
-| `CreateBioSIMDatabase/` | 2 fichiers, 277 l. | modèle utilitaire (`CreateNormalsDatabase.mdl`) | Porter si la création de normales via BioSIM est requise |
+| `WesternSpruceBudworm/WSBDispersal.*` | 2 fichiers | ajouté en amont (2026-07) | Porter (dépend de `Simulation/Dispersal`, voir sect. 3) |
+| `IstochetaAldrichi/` | 6 fichiers, 1 251 LOC | modifié en amont, sans CMake | Porter |
+| `HemlockLooperRemi/` | 2 fichiers, 384 LOC | variante expérimentale | Décision : porter ou abandonner |
+| `CreateBioSIMDatabase/` | 2 fichiers, 277 LOC | modèle utilitaire (`CreateNormalsDatabase.mdl`) | Porter si la création de normales via BioSIM est requise |
 | `Climatic/ClimaticFromTPOnly.*` | 2 fichiers | ancien | Décision : porter ou abandonner |
 | `Climatic/UnitTest` | MS Unit Test | — | Réécrire en GoogleTest dans `BioSIM_APITest` |
 
@@ -236,12 +260,12 @@ Fichiers `.cpp/.h` modifiés par modèle : `GypsyMoth` 9, `WesternSpruceBudworm`
 | `xls2csv` | 248 | console | absent | Porter (dépend de `libxls` → vcpkg) ou remplacer par un script |
 | `ZeligWeather` | 510 | DLL | absent | Porter si un consommateur existe |
 | `Azure_Weather` | 202 | DLL | absent | Vérifier l'usage. Sinon abandonner |
-| `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | **Module à part** `WBSFWeatherUpdater` (voir §5.1) : bibliothèque de tâches sans MFC + CLI ; IHM hors portage |
-| `BioSIM` | 5 450 | MFC (IHM) | absent | Hors portage. Le moteur passe par `Simulation` (§10, phase 4) et une CLI |
+| `WeatherUpdater` (+ `Tasks`) | 88 344 | MFC + tâches | absent | **Module à part** `WBSFWeatherUpdater` (voir sect. 5.1) : bibliothèque de tâches sans MFC + CLI ; GUI hors portage |
+| `BioSIM` | 5 450 | MFC (GUI) | absent | Hors portage. Le moteur passe par `Simulation` (sect. 10, phase 4) et une CLI |
 | `BioSIM_API_CLI` | 2 238 | C++/CLI + C# | absent | Non portable (C++/CLI). Abandonner ou remplacer par une liaison Python/C |
 | `TestBioSIMAPI` | 267 | C# | remplacé par `BioSIM_APITest` | Abandonner |
-| `DailyEditor`, `HourlyEditor`, `NormalsEditor` | 18 148 | MFC | absent | Hors portage (IHM) |
-| `MatchStations` | 13 305 | MFC | absent | Extraire la logique en CLI si besoin. IHM hors portage |
+| `DailyEditor`, `HourlyEditor`, `NormalsEditor` | 18 148 | MFC | absent | Hors portage (GUI) |
+| `MatchStations` | 13 305 | MFC | absent | Extraire la logique en CLI si besoin. GUI hors portage |
 | `MiniTab2CSV`, `TDate` | 2 448 | MFC | absent | Réécrire en petites CLI si encore utilisés |
 
 Dérive amont : 48 fichiers de `WeatherUpdater`, 3 de `BioSIM`, 1 de `MiniTab2CSV` modifiés depuis le 2026-03-02.
@@ -255,7 +279,7 @@ Dérive amont : 48 fichiers de `WeatherUpdater`, 3 de `BioSIM`, 1 de `MiniTab2CS
 | Constat | Mesure |
 |---|---|
 | **Couplage à sens unique et déjà faible** | Rien dans les bibliothèques du noyau ne dépend des tâches. BioSIM n'appelle `WeatherUpdater` que comme **exécutable externe** (`Simulation/WeatherUpdater.cpp` lance `WeatherUpdater.exe "<projet>" -e -l "<log>"`). Le seul échange est un fichier projet XML et les bases météo produites |
-| **Taille** | 88 344 lignes, dont 82 759 dans `Tasks` (211 fichiers) et seulement 5 585 pour l'IHM MFC. C'est plus que tout `Simulation` |
+| **Taille** | 88 344 lignes, dont 82 759 dans `Tasks` (211 fichiers) et seulement 5 585 pour la GUI MFC. C'est plus que tout `Simulation` |
 | **Cycle de vie différent** | Composant le plus actif en amont (48 fichiers modifiés depuis mars 2026). Les sources de données (URL, formats, API REST) changent souvent, indépendamment des modèles |
 | **Dépendances propres** | Réseau (HTTP, FTP), identifiants de services, GRIB, NetCDF (`netcdf-cxx`), décompression (`7za.exe` à remplacer). Le reste de WBSF n'en a pas besoin |
 | **Exécution différente** | Tâche planifiée (mise à jour quotidienne/horaire des bases météo), alors que BioSIM/`BioSIM_API` répondent à des simulations. En conteneur : image et cadence distinctes, accès réseau et secrets seulement pour cette image |
@@ -303,11 +327,11 @@ Cibles CMake : `WBSFWeatherUpdaterCore` (bibliothèque), `WeatherUpdater` (CLI),
 
 | Utilisé par les tâches | Origine | Destination |
 |---|---|---|
-| `UI/Common/UtilWWW.h` (54 inclusions), `UtilWin.h` (10) | IHM MFC | Variantes curl → `WBSFWeatherUpdater/src/Network` sur libcurl ; utilitaires de fichiers → `Basic/UtilStd` |
-| `UI/Common/SYShowMessage.h` (58 inclusions) | IHM MFC | `ERMsg` + `CCallback` + `spdlog` (§7.2) |
+| `UI/Common/UtilWWW.h` (54 inclusions), `UtilWin.h` (10) | GUI MFC | Variantes curl → `WBSFWeatherUpdater/src/Network` sur libcurl ; utilitaires de fichiers → `Basic/UtilStd` |
+| `UI/Common/SYShowMessage.h` (58 inclusions) | GUI MFC | `ERMsg` + `CCallback` + `spdlog` (sect. 7.2) |
 | `Basic/FileStamp`, `Basic/ExtractLocationInfo`, `Basic/decode_html_entities_utf8` | absents de la cible | Porter dans `WBSFBasic` (phase 3) |
 | `Geomatic/TimeZones`, `ProjectionTransformation`, `ShapeFileBase`, `GDALBasic`, `GridInterpolBase`, `UniversalKriging`, `Variogram` | absents de la cible | Porter ou remplacer dans `WBSFGeomatic` (phase 3 ; `TimeZones` → `std::chrono`, `GDALBasic` → `GDALDatasetEx`) |
-| `Basic/Registry`, `Basic/Timer`, `Basic/units.hpp` | Windows / remplaçables | Configuration fichier/environnement, `std::chrono`, bibliothèque d'unités (§7.2) |
+| `Basic/Registry`, `Basic/Timer`, `Basic/units.hpp` | Windows / remplaçables | Configuration fichier/environnement, `std::chrono`, bibliothèque d'unités (sect. 7.2) |
 | `Simulation/MonthlyMeanGrid`, `WeatherGeneration` (quelques tâches) | `Simulation` | Attendre la phase 4, ou isoler ces tâches dans un lot tardif |
 | `7za.exe`, `WinExecWait` | binaires Windows | `minizip-ng`/`libarchive`, `boost::process` |
 
@@ -323,11 +347,11 @@ Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI
 
 | Élément | Taille | Action |
 |---|---:|---|
-| `Releasex64/Models` (184 `.mdl`, 2 `.csv`, 4 `.pdf`) | 3,6 Mo | Synchroniser dans `WBSFInstall/Models` (§4.3) |
-| `Releasex64/Layers` (shapefiles Canada/USA, listes de stations) | 27 Mo | Requis par `WeatherUpdater` et la cartographie. Ajouter à `WBSFInstall/Layers` (envisager Git LFS) + règle `install()` |
-| `Releasex64/Palette` | 80 Ko | Requis par `QGISPalette`/cartographie. Ajouter à `WBSFInstall` quand `Mapping` sera porté |
-| `Releasex64/zoneinfo` | 4,1 Mo | Données `cctz`. Inutile si passage à `std::chrono` (tzdata système sous Linux) |
-| `Releasex64/bin` (`gdal19.dll`, `mfc140u.dll`, runtimes MSVC, `ShowMap.exe`) | 17 Mo | Ne pas porter : fourni par vcpkg / système |
+| `Releasex64/Models` (184 `.mdl`, 2 `.csv`, 4 `.pdf`) | 3,6 MB | Synchroniser dans `WBSFInstall/Models` (sect. 4.3) |
+| `Releasex64/Layers` (shapefiles Canada/USA, listes de stations) | 27 MB | Requis par `WeatherUpdater` et la cartographie. Ajouter à `WBSFInstall/Layers` (envisager Git LFS) + règle `install()` |
+| `Releasex64/Palette` | 80 KB | Requis par `QGISPalette`/cartographie. Ajouter à `WBSFInstall` quand `Mapping` sera porté |
+| `Releasex64/zoneinfo` | 4,1 MB | Données `cctz`. Inutile si passage à `std::chrono` (tzdata système sous Linux) |
+| `Releasex64/bin` (`gdal19.dll`, `mfc140u.dll`, runtimes MSVC, `ShowMap.exe`) | 17 MB | Ne pas porter : fourni par vcpkg / système |
 | `Debugx64`, `Tools`, `CreateLink.bat` | — | Ne pas porter |
 
 ### 6.2 `external` et `extLibs`
@@ -337,10 +361,10 @@ Nouveaux dans la cible, sans équivalent source direct : `WeatherGenerator` (CLI
 | `KMeanLocal` | k-moyennes | intégré dans `WBSF/src/Basic/KMeanLocal` | Fait |
 | `Newmat` | algèbre linéaire | intégré dans `WBSF/src/Basic/Newmat` | Fait. À terme : remplacer par Eigen ou GSL |
 | `MTParser` | parseur d'expressions (MFC) | remplacé par `muparser` | Migrer les 6 usages restants (`Geomatic`, `Simulation`) |
-| `UltimateGrid` | grille MFC | IHM seulement | Ne pas porter |
+| `UltimateGrid` | grille MFC | GUI seulement | Ne pas porter |
 | `hxGrid` | calcul distribué Windows | — | Ne pas porter (OpenMP) |
 | `msvc/*.vcxproj` (`dlib`, `cctz`, `libxls`, `libisotree`, `zlib`, `JSON`, `ChartCtrl`…) | projets Windows | — | Remplacer par des ports vcpkg au besoin : `dlib`, `eigen3`, `libxls`, `zlib`/`minizip` (pour `Basic/ZIP`), `curl` (pour `CallcURL`) |
-| `extLibs/ExternalCode/*.7z` (≈ 186 Mo) | binaires/sources Windows | — | Ne pas porter. Inventaire du contenu à faire (non listé dans cette analyse) |
+| `extLibs/ExternalCode/*.7z` (≈ 186 MB) | binaires/sources Windows | — | Ne pas porter. Inventaire du contenu à faire (non listé dans cette analyse) |
 
 ---
 
@@ -384,13 +408,13 @@ Environ **61 000 lignes** sortent du dépôt sans changement fonctionnel.
 | `gzip` | 89 | `boost-iostreams` (déjà présent) ou `zlib` | Simplification | Faible |
 | `Rijndael` (AES maison, absent) | 1 577 | `openssl` (ou `libsodium`) | Chiffrement maintenu et audité | Faible. Ne jamais garder une crypto maison |
 | `Timer.h` (minuteur Win32, absent) | 447 | `std::chrono` / `boost-timer` (déjà présent) | Plus de Win32 | Nul |
-| `TimeZones` + `cctz` + `bin/zoneinfo` | 384 + 4,1 Mo | `std::chrono` C++20 (`tzdb`, GCC ≥ 14) ou `date` (H. Hinnant) | Données tz système, plus de `zoneinfo` livré | Faible |
+| `TimeZones` + `cctz` + `bin/zoneinfo` | 384 + 4,1 MB | `std::chrono` C++20 (`tzdb`, GCC ≥ 14) ou `date` (H. Hinnant) | Données tz système, plus de `zoneinfo` livré | Faible |
 | `units.hpp` (Calum Grant 2007, absent) | 1 170 | `mp-units` ou `units` (nholthaus), ou supprimer si peu utilisé | Bibliothèque maintenue | Faible |
 | `XMLite`, `zenXml`, `xml/zen*` (absents) | ~6 800 | `pugixml` (déjà adopté) | Ne pas porter | Nul |
 | `hxGrid` (calcul distribué Windows) | — | OpenMP (à activer, voir « Objectif principal ») ou `tbb` | Parallélisme portable | Faible |
-| Messages `SYShowMessage`, `cout` dispersés (34 fichiers) | — | `spdlog` | Journalisation homogène, niveaux, sortie console (utile en conteneur, §8) | Faible |
+| Messages `SYShowMessage`, `cout` dispersés (34 fichiers) | — | `spdlog` | Journalisation homogène, niveaux, sortie console (utile en conteneur, sect. 8) | Faible |
 | `CSV` maison | ~240 | `rapidcsv` ou garder | Faible gain | Faible priorité |
-| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | Évite 48 000 lignes copiées | À décider avec la télédétection (§10, phase 3) |
+| `RangerLib` (forêts aléatoires, absent) | 48 642 | `ranger` officiel en dépendance externe, ou ne pas porter | Évite 48 000 lignes copiées | À décider avec la télédétection (sect. 10, phase 3) |
 | `See5*` (absent) | 5 640 | `C5.0` GPL en dépendance externe, ou ne pas porter | Idem | À décider |
 
 ### 7.3 À garder (pas de remplacement recommandé maintenant)
@@ -419,12 +443,12 @@ La conteneurisation renforce l'objectif Linux : une image qui fonctionne prouve 
 
 | Exigence | Conséquence dans le code |
 |---|---|
-| **Aucune IHM, aucune interaction** | Tout passe par la ligne de commande, l'API ou des fichiers de configuration. Aucune boîte de dialogue, aucun `std::cin` bloquant |
+| **Aucune GUI, aucune interaction** | Tout passe par la ligne de commande, l'API ou des fichiers de configuration. Aucune boîte de dialogue, aucun `std::cin` bloquant |
 | **Chemins configurables** | Répertoires des modèles, des données météo, des `Layers`, des sorties et des fichiers temporaires réglables par argument ou variable d'environnement (ex. `WBSF_MODELS_DIR`, `WBSF_DATA_DIR`, `WBSF_TMP_DIR`). `GetApplicationPath()` ne sert que de valeur par défaut |
 | **Pas d'écriture dans le répertoire d'installation** | L'image est en lecture seule. Sorties et index (`.idx` des bases météo) vont dans un volume |
-| **Journaux sur `stdout`/`stderr`** | Pas de fichier de log imposé. Niveau réglable (`spdlog`, §7.2) |
+| **Journaux sur `stdout`/`stderr`** | Pas de fichier de log imposé. Niveau réglable (`spdlog`, sect. 7.2) |
 | **Codes de sortie fiables** | `0` = succès, autre valeur = erreur. Nécessaire pour l'orchestration (Kubernetes, files de traitement) |
-| **Pas de processus externes cachés** | Plus de `curl.exe`, `GDALBuildVRT.exe` : API GDAL et libcurl (§7.2) |
+| **Pas de processus externes cachés** | Plus de `curl.exe`, `GDALBuildVRT.exe` : API GDAL et libcurl (sect. 7.2) |
 | **Données GDAL/PROJ trouvées sans réglage manuel** | `PROJ_DATA` et `GDAL_DATA` définis dans l'image. Aucun chemin `External\\projlib` |
 | **Parallélisme maîtrisé** | Nombre de fils réglable (`OMP_NUM_THREADS`), respect des limites CPU du conteneur |
 | **Exécution sans droits root** | Aucun besoin d'écrire hors des volumes |
@@ -441,7 +465,7 @@ La conteneurisation renforce l'objectif Linux : une image qui fonctionne prouve 
 | Utilisateur | Non root (`USER wbsf`) |
 | Volumes | `/data` (bases météo, entrées), `/output` (résultats) |
 | Point d'entrée | Outils CLI (`WeatherGenerator`, `ModelExecution`, future CLI `BioSIM`) |
-| Images | Deux images : `wbsf` (simulation : outils, `BioSIM_API`, modèles) et `wbsf-weatherupdater` (module §5.1 : mise à jour des bases météo, accès réseau et secrets, exécutée en tâche planifiée). Elles partagent l'étape `build` et le volume `/data` |
+| Images | Deux images : `wbsf` (simulation : outils, `BioSIM_API`, modèles) et `wbsf-weatherupdater` (module sect. 5.1 : mise à jour des bases météo, accès réseau et secrets, exécutée en tâche planifiée). Elles partagent l'étape `build` et le volume `/data` |
 | Cache vcpkg | Cache binaire vcpkg (GitHub Actions ou registre) pour éviter de tout recompiler à chaque build |
 | Conteneur de développement | `.devcontainer/` basé sur l'étape `build`, utilisé comme environnement Linux de référence (tâche 0.7) |
 | Publication | Image versionnée et publiée par la CI dans un registre (ex. GitHub Container Registry) |
@@ -470,7 +494,7 @@ Le temps de build a été critiqué dès les premiers développements. L'analyse
 | **En-têtes lourds inclus partout** | `ModelBased/BioSIMModelBase.h`, inclus par chaque modèle (189 fichiers `.cpp`), tire 32 en-têtes du projet (~14 600 lignes) et 12 en-têtes Boost lourds (`boost/thread.hpp`, `boost/archive/text_iarchive.hpp`, `boost/serialization/export.hpp`, `boost/bimap.hpp`, `boost/multi_array.hpp`…). `WeatherBased/WeatherStation.h` seul en tire 21 et 10 | Élevé : coût répété ~190 fois |
 | **Aucun en-tête précompilé ni build unitaire** | Pas de `target_precompile_headers` ni `CMAKE_UNITY_BUILD` | Élevé |
 | **Beaucoup d'éditions de liens** | 102 bibliothèques partagées (une par modèle) liées avec l'éditeur de liens par défaut (GNU `ld`) | Moyen, élevé en Debug |
-| **Code compilé inutilement** | `file(GLOB_RECURSE *.cpp)` dans `WBSF/src/Basic` compile aussi `muparser/muParserTest.cpp` (1 782 l.) et `muParserDLL.cpp` (1 273 l.), et ~61 000 lignes de sources tierces copiées (§7.1) | Moyen |
+| **Code compilé inutilement** | `file(GLOB_RECURSE *.cpp)` dans `WBSF/src/Basic` compile aussi `muparser/muParserTest.cpp` (1 782 LOC) et `muParserDLL.cpp` (1 273 LOC), et ~61 000 lignes de sources tierces copiées (sect. 7.1) | Moyen |
 | **Tout est reconstruit** | Pas d'option pour ne construire que le noyau, ou quelques modèles, ou sans tests | Moyen (développement quotidien) |
 | **Pas de cache de compilation** | Ni `ccache` ni `sccache` | Élevé pour les rebuilds et en CI |
 
@@ -488,7 +512,7 @@ Dans le dépôt source (`WeatherBasedSimulationFramework`), les causes sont simi
 | B4 | **Réduire les fonctionnalités de GDAL** | `"default-features": false` et liste explicite des fonctionnalités réellement utilisées (à établir : GeoTIFF, GRIB, PROJ, NetCDF pour WeatherUpdater, curl si besoin réseau) |
 | B5 | **Cache de compilation** | `CMAKE_CXX_COMPILER_LAUNCHER=ccache` (Linux) ou `sccache` (Linux et Windows), avec cache persistant en CI |
 | B6 | **Éditeur de liens rapide** | `mold` ou `lld` sous Linux (`CMAKE_LINKER_TYPE` avec CMake ≥ 3.29, ou `-fuse-ld=`). Gain important sur les 102 bibliothèques des modèles |
-| B7 | **Image Docker de développement avec dépendances préinstallées** | L'étape `build` (§8.2) met les dépendances vcpkg dans une couche séparée, invalidée seulement quand `vcpkg.json` change. Un développeur ou la CI part d'une image où tout est déjà compilé |
+| B7 | **Image Docker de développement avec dépendances préinstallées** | L'étape `build` (sect. 8.2) met les dépendances vcpkg dans une couche séparée, invalidée seulement quand `vcpkg.json` change. Un développeur ou la CI part d'une image où tout est déjà compilé |
 
 **Gains structurels (quelques jours, phases 1 à 3) :**
 
@@ -499,7 +523,7 @@ Dans le dépôt source (`WeatherBasedSimulationFramework`), les causes sont simi
 | B10 | **Hygiène des en-têtes** | Retirer `boost/thread.hpp` (→ `std::mutex`/`std::thread`), sortir `boost/archive/*` et `boost/serialization/export.hpp` des en-têtes publics (les garder dans les `.cpp`), déclarations anticipées, `include-what-you-use`. Objectif : que `BioSIMModelBase.h` n'impose plus la sérialisation Boost à chaque modèle |
 | B11 | **Build unitaire (*unity build*)** | `CMAKE_UNITY_BUILD` sur les bibliothèques du noyau (145 fichiers `.cpp`), après correction des collisions de noms statiques/anonymes |
 | B12 | **Options de build** | `WBSF_BUILD_MODELS`, `WBSF_MODELS` (liste de modèles à construire), `WBSF_BUILD_TESTS`, `WBSF_BUILD_TOOLS`, `WBSF_BUILD_WEATHERUPDATER`, `WBSF_BUILD_GUI` (désactivée). Presets de développement dédiés (ex. `linux-dev-core` : noyau + tests seulement) |
-| B13 | **Moins de code à compiler** | Supprimer les sources tierces copiées (§7.1) et ne plus compiler les fichiers de test/DLL de `muparser` ; remplacer `file(GLOB_RECURSE)` par des listes explicites |
+| B13 | **Moins de code à compiler** | Supprimer les sources tierces copiées (sect. 7.1) et ne plus compiler les fichiers de test/DLL de `muparser` ; remplacer `file(GLOB_RECURSE)` par des listes explicites |
 | B14 | **Informations de débogage plus légères** | En Debug Linux : `-gsplit-dwarf` (et `-g1` pour les dépendances). Préférer `RelWithDebInfo` au quotidien |
 
 **Organisation de la CI :**
@@ -530,7 +554,7 @@ Règles communes à chaque phase :
 
 - **Linux est la plateforme de référence** : une pièce est portée seulement quand elle compile **et s'exécute** sous Linux (voir « Objectif principal ») ;
 - une PR par module ou par lot cohérent, CI Linux verte (`linux-release` + `ctest`), CI Windows non cassée ;
-- code porté conforme à §3.2 (pas de MFC, pas de Win32 direct, UTF-8, inclusions à la bonne casse) ;
+- code porté conforme à sect. 3.2 (pas de MFC, pas de Win32 direct, UTF-8, inclusions à la bonne casse) ;
 - chaque fichier porté consigné dans un tableau de suivi (source, commit amont de référence, PR cible).
 
 ### Phase 0 — Préparation *(prérequis)*
@@ -538,28 +562,28 @@ Règles communes à chaque phase :
 | # | Tâche | Livrable |
 |---|---|---|
 | 0.1 | Geler un **commit de référence amont** pour le portage et le noter dans le tableau de suivi | SHA de référence |
-| 0.2 | Établir le point de bifurcation réel de `WBSF` (historique des anciens sous-modules `RNCan/WBSF`, `WBSFModels`, `WBSFTools`) | Liste complète des changements amont non reportés (complète §3.3) |
+| 0.2 | Établir le point de bifurcation réel de `WBSF` (historique des anciens sous-modules `RNCan/WBSF`, `WBSFModels`, `WBSFTools`) | Liste complète des changements amont non reportés (complète sect. 3.3) |
 | 0.3 | Installer le script de comparaison (`dev-plan/scripts/compare_trees.py`) et l'exécuter à chaque fin de phase | Rapport de couverture |
 | 0.4 | Ajouter `.clang-format` (reproduisant le style de la cible) et `.editorconfig` (UTF-8, LF) dans `WBSFProjects` | Fichiers de configuration |
 | 0.5 | Ajouter `ModelExecution` au CMake ou le supprimer | Arbre `WBSFTools` cohérent |
 | 0.6 | Décider du gel des nouveaux développements dans la source, ou d'une règle « double commit » pendant la transition | Règle d'équipe écrite |
-| 0.7 | Mettre en place l'environnement Linux de référence : premier `Dockerfile` (étape `build`, §8.2) et `.devcontainer/` Ubuntu LTS avec GCC, Clang, vcpkg et les outils de build | Environnement reproductible, base de la future image |
+| 0.7 | Mettre en place l'environnement Linux de référence : premier `Dockerfile` (étape `build`, sect. 8.2) et `.devcontainer/` Ubuntu LTS avec GCC, Clang, vcpkg et les outils de build | Environnement reproductible, base de la future image |
 | 0.8 | Renforcer la CI Linux : build GCC **et** Clang, `ctest` obligatoire, build Debug avec AddressSanitizer/UBSan, contrôle de la casse des `#include` | Workflow CI mis à jour |
 | 0.9 | Produire les **sorties de référence** sous Windows avec la version source (projets et modèles de test), pour comparaison avec les sorties Linux | Jeu de données de référence |
-| 0.10 | Mesurer les durées de build de référence (§9.3) | Tableau des durées, suivi en CI |
-| 0.11 | Appliquer les gains rapides de build B1–B7 (§9.2) : build parallèle/Ninja, triplets release, cache binaire vcpkg, fonctionnalités GDAL réduites, ccache/sccache, mold/lld | Presets et CI mis à jour, nouvelles durées mesurées |
+| 0.10 | Mesurer les durées de build de référence (sect. 9.3) | Tableau des durées, suivi en CI |
+| 0.11 | Appliquer les gains rapides de build B1–B7 (sect. 9.2) : build parallèle/Ninja, triplets release, cache binaire vcpkg, fonctionnalités GDAL réduites, ccache/sccache, mold/lld | Presets et CI mis à jour, nouvelles durées mesurées |
 
 ### Phase 1 — Resynchroniser le noyau déjà porté
 
 | # | Tâche |
 |---|---|
-| 1.1 | Reporter dans `WBSF/src` les changements amont des fichiers listés en §3.3 (Basic, Geomatic, ModelBase), un lot par module |
+| 1.1 | Reporter dans `WBSF/src` les changements amont des fichiers listés en sect. 3.3 (Basic, Geomatic, ModelBase), un lot par module |
 | 1.2 | Reporter les changements amont de `wbsTools/BioSIM_API` dans `WBSFTools/BioSIM_API` |
 | 1.3 | Ajouter un test GoogleTest par correction fonctionnelle reportée (recuit simulé, `INF`/`NA`, cURL, remplissage des manquants) |
 | 1.4 | Corriger les résidus Windows de la cible listés dans « Objectif principal » (`.dll`, `GDALBuildVRT.exe`, `curl.exe`, `azure_weather.dll`, chemins avec `\\`, `WinExecWait`) |
 | 1.5 | Activer OpenMP dans CMake (`find_package(OpenMP)`) et vérifier les 31 `#pragma omp` sous Linux |
-| 1.6 | Remplacer les sources tierces copiées par les ports vcpkg (§7.1 : `nlohmann-json`, `pugixml`, `muparser`, `tclap`) et migrer `json11` vers `nlohmann-json` |
-| 1.7 | Remplacer `curl.exe` par libcurl et `GDALBuildVRT.exe` par l'API GDAL (§7.2) |
+| 1.6 | Remplacer les sources tierces copiées par les ports vcpkg (sect. 7.1 : `nlohmann-json`, `pugixml`, `muparser`, `tclap`) et migrer `json11` vers `nlohmann-json` |
+| 1.7 | Remplacer `curl.exe` par libcurl et `GDALBuildVRT.exe` par l'API GDAL (sect. 7.2) |
 
 Critère de fin : chaque fichier porté correspond au commit amont de référence, sauf différences de portage documentées, et tous les tests passent sous Linux.
 
@@ -567,7 +591,7 @@ Critère de fin : chaque fichier porté correspond au commit amont de référenc
 
 | # | Tâche |
 |---|---|
-| 2.1 | Reporter la dérive amont des 21 modèles listés en §4.4 |
+| 2.1 | Reporter la dérive amont des 21 modèles listés en sect. 4.4 |
 | 2.2 | Porter `GypsyMothEggHatch`, `GypsyMoth/SaintAmantModel`, `IstochetaAldrichi` |
 | 2.3 | Décider pour `HemlockLooperRemi`, `ClimaticFromTPOnly`, `CreateBioSIMDatabase` |
 | 2.4 | Trier les 44 `.mdl` divergents et ajouter les 7 `.mdl` absents (noms sans espaces) |
@@ -583,12 +607,12 @@ Trier les fichiers absents (liste en annexe A) en trois catégories :
 | Catégorie | Fichiers | Action |
 |---|---|---|
 | **Remplacés** par la cible | `XMLite`, `zenXml`, `UtilZen`, `xml/zen*`, `GDALBasic`, `ShapeFileBase`, `hxGrid` | Ne pas porter. Migrer les appelants vers `pugixml`, `GDALDatasetEx`, `ShapeFile`, OpenMP |
-| **Remplacés par une bibliothèque externe** (§7.2) | `ZIP` (→ `minizip-ng`), `Rijndael` (→ `openssl`), `Timer` (→ `std::chrono`), `TimeZones` (→ `std::chrono` tzdb), `units.hpp` (→ `mp-units` ou suppression) | Ne pas porter le code maison. Adapter les appelants |
+| **Remplacés par une bibliothèque externe** (sect. 7.2) | `ZIP` (→ `minizip-ng`), `Rijndael` (→ `openssl`), `Timer` (→ `std::chrono`), `TimeZones` (→ `std::chrono` tzdb), `units.hpp` (→ `mp-units` ou suppression) | Ne pas porter le code maison. Adapter les appelants |
 | **Spécifiques Windows** | `Registry`, `DynamicRessource`, `GoogleDrive` (à vérifier), `CreateAnimation` (à vérifier) | Remplacer par un fichier de configuration (`tortellini`/JSON) ou abandonner |
-| **À porter** | `Psychrometrics_SI`, `FileStamp`, `FrequencyTable`, `QGISPalette`, `decode_html_entities_utf8`, `ExtractLocationInfo` ; `Geomatic` : `GridInterpol*`, `IWD`, `UniversalKriging`, `Variogram`, `ThinPlateSpline`/`tps` (sur `eigen3`), `SpatialRegression`, `XValidation`, `PrePostTransfo`, `ProjectionTransformation`, `OGRBasic`, `srsinfo` ; `ModelBase` : `TempGenHelp`, `GridHelp`, `SpectrumGridHelp`, `ShapeFileHelp` | Porter selon §3.2 et §3.4 |
-| **À décider** (télédétection, hors BioSIM) | `LandsatDataset1`, `LandsatCloudsCleaner`, `MODISDataset`, `See5*`, `RandomForest` + `RangerLib` (48 642 l.) | Porter seulement si `GeomaticTools` doit suivre sous Linux |
+| **À porter** | `Psychrometrics_SI`, `FileStamp`, `FrequencyTable`, `QGISPalette`, `decode_html_entities_utf8`, `ExtractLocationInfo` ; `Geomatic` : `GridInterpol*`, `IWD`, `UniversalKriging`, `Variogram`, `ThinPlateSpline`/`tps` (sur `eigen3`), `SpatialRegression`, `XValidation`, `PrePostTransfo`, `ProjectionTransformation`, `OGRBasic`, `srsinfo` ; `ModelBase` : `TempGenHelp`, `GridHelp`, `SpectrumGridHelp`, `ShapeFileHelp` | Porter selon sect. 3.2 et sect. 3.4 |
+| **À décider** (télédétection, hors BioSIM) | `LandsatDataset1`, `LandsatCloudsCleaner`, `MODISDataset`, `See5*`, `RandomForest` + `RangerLib` (48 642 LOC) | Porter seulement si `GeomaticTools` doit suivre sous Linux |
 
-Remplacements de code maison déjà porté (§7.2), chacun dans sa PR avec test de non-régression avant/après :
+Remplacements de code maison déjà porté (sect. 7.2), chacun dans sa PR avec test de non-régression avant/après :
 
 | # | Tâche |
 |---|---|
@@ -597,13 +621,13 @@ Remplacements de code maison déjà porté (§7.2), chacun dans sa PR avec test 
 | 3.3 | `mpfit` → `gsl` (`gsl_multifit_nlinear`) |
 | 3.4 | `ShapeFile*` + `Dbf3` → GDAL/OGR |
 | 3.5 | Journalisation `SYShowMessage`/`cout` → `spdlog` |
-| 3.6 | Gains de build structurels B8–B14 (§9.2) : mesure, PCH, hygiène des en-têtes (`BioSIMModelBase.h`, `WeatherStation.h`), build unitaire, options de build. Peut commencer dès la phase 1 |
+| 3.6 | Gains de build structurels B8–B14 (sect. 9.2) : mesure, PCH, hygiène des en-têtes (`BioSIMModelBase.h`, `WeatherStation.h`), build unitaire, options de build. Peut commencer dès la phase 1 |
 
-Ajouts vcpkg attendus : voir §7.4.
+Ajouts vcpkg attendus : voir sect. 7.4.
 
-### Phase 4 — Moteur de simulation sans IHM (`FileManager` + `Simulation`)
+### Phase 4 — Moteur de simulation sans GUI (`FileManager` + `Simulation`)
 
-Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 l.) et `WBSFSimulation` (53 fichiers, 34 217 l.), dans cet ordre :
+Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 LOC) et `WBSFSimulation` (53 fichiers, 34 217 LOC), dans cet ordre :
 
 | Lot | Contenu | Dépendances |
 |---|---|---|
@@ -612,10 +636,10 @@ Créer deux bibliothèques : `WBSFFileManager` (30 fichiers, 3 015 l.) et `WBSFS
 | 4.3 | Exécutions de base : `WeatherGeneration`, `ModelExecution`, `Export`, `CopyExport`, `ImportData`, `MergeExecutable`, `Script` | 4.2, `WeatherBased` |
 | 4.4 | Analyses : `Analysis`, `FunctionAnalysis`, `WGInputAnalysis`, `MonthlyMeanGrid`, `Graph` (partie données seulement) | 4.3 |
 | 4.5 | Cartographie : `Mapping` | 4.3, `Geomatic` (phase 3) |
-| 4.6 | Paramétrisation : `ModelParameterization`, `InsectParameterization` (7 756 l.) | 4.3, `SimulatedAnnealing` |
-| 4.7 | Dispersion : `Dispersal`, `ATM` (6 020 l., `cctz` → `std::chrono`) puis `WSBDispersal` (phase 2) | 4.3 |
-| 4.8 | `Simulation/WeatherUpdater` (lance la CLI du module `WBSFWeatherUpdater`, chemin configurable au lieu du registre) | §5.1 |
-| 4.9 | CLI `BioSIM` sans IHM : charger un projet BioSIM et l'exécuter | 4.2–4.7 |
+| 4.6 | Paramétrisation : `ModelParameterization`, `InsectParameterization` (7 756 LOC) | 4.3, `SimulatedAnnealing` |
+| 4.7 | Dispersion : `Dispersal`, `ATM` (6 020 LOC, `cctz` → `std::chrono`) puis `WSBDispersal` (phase 2) | 4.3 |
+| 4.8 | `Simulation/WeatherUpdater` (lance la CLI du module `WBSFWeatherUpdater`, chemin configurable au lieu du registre) | sect. 5.1 |
+| 4.9 | CLI `BioSIM` sans GUI : charger un projet BioSIM et l'exécuter | 4.2–4.7 |
 
 Points d'attention : séparer la logique de `Graph`, `Mapping` et des exports des dépendances MFC ; supprimer les `#include` de ressources (`WeatherBasedSimulationString.h`, `.rc`) en remplaçant les chaînes de ressources par des constantes ou un catalogue de messages.
 
@@ -630,7 +654,7 @@ Critère de fin : un projet BioSIM de référence (génération météo + modèl
 | 5.3 | `WeatherUpdater` : voir la phase 5bis (module à part) |
 | 5.4 | Réécrire en CLI la logique utile de `MatchStations`, `MiniTab2CSV`, `TDate` |
 
-### Phase 5bis — Module `WBSFWeatherUpdater` (§5.1)
+### Phase 5bis — Module `WBSFWeatherUpdater` (sect. 5.1)
 
 Peut démarrer dès que les dépendances de la phase 3 utilisées par les tâches sont portées. Avance en parallèle de la phase 4.
 
@@ -641,43 +665,43 @@ Peut démarrer dès que les dépendances de la phase 3 utilisées par les tâche
 | 5b.3 | CLI `WeatherUpdater` respectant le contrat `"<projet>" -e -l "<log>"` |
 | 5b.4 | Porter les tâches **par famille** (étape 6 du plan WeatherUpdater) : réseaux de stations (EnvCan, GHCN, NOAA, provinces), GRIB (HRDPS, HRRR…), CMIP/GCM, outils (`CreateDailyDB`, `MergeWeather`, `QualityControl`…) |
 | 5b.5 | Identifiants hors du XML (variables d'environnement, secrets du conteneur) |
-| 5b.6 | Image Docker dédiée (§8.2) exécutable en tâche planifiée (cron, Kubernetes `CronJob`) |
+| 5b.6 | Image Docker dédiée (sect. 8.2) exécutable en tâche planifiée (cron, Kubernetes `CronJob`) |
 | 5b.7 | `Simulation/WeatherUpdater.cpp` (phase 4.8) appelle la CLI du module |
 
 Critère de fin : sous Linux, la CLI met à jour une base météo de test à partir de réponses enregistrées, et les tâches réelles prioritaires tournent dans l'image dédiée.
 
-### Phase 6 — IHM *(secondaire, reste à part pour l'instant)*
+### Phase 6 — GUI *(secondaire, reste à part pour l'instant)*
 
-`wbs/src/UI` (243 fichiers, 71 270 l.), `BioSIM`, `WeatherUpdater` (IHM), les éditeurs et `MatchStations` reposent sur MFC et `UltimateGrid`.
+`wbs/src/UI` (243 fichiers, 71 270 LOC), `BioSIM`, `WeatherUpdater` (GUI), les éditeurs et `MatchStations` reposent sur MFC et `UltimateGrid`.
 
-**Décision pour le portage : l'IHM reste à part.**
+**Décision pour le portage : la GUI reste à part.**
 
-- Les IHM MFC restent dans `WeatherBasedSimulationFramework`, telles quelles, pour les utilisateurs Windows. Aucun travail de portage n'est prévu sur elles.
-- `WBSFProjects` ne contient aucune IHM. Le build, la CI, les tests et les images Docker n'en dépendent pas.
-- Pour préparer un retour éventuel, le portage garde des frontières propres : toute la logique (projets BioSIM, exécution, exports, tâches WeatherUpdater) passe par les bibliothèques et `BioSIM_API`, jamais par du code d'IHM.
+- Les GUI MFC restent dans `WeatherBasedSimulationFramework`, telles quelles, pour les utilisateurs Windows. Aucun travail de portage n'est prévu sur elles.
+- `WBSFProjects` ne contient aucune GUI. Le build, la CI, les tests et les images Docker n'en dépendent pas.
+- Pour préparer un retour éventuel, le portage garde des frontières propres : toute la logique (projets BioSIM, exécution, exports, tâches WeatherUpdater) passe par les bibliothèques et `BioSIM_API`, jamais par du code de GUI.
 
-**Plus tard (hors plan chiffré)**, si une IHM doit revenir dans `WBSFProjects` :
+**Plus tard (hors plan chiffré)**, si une GUI doit revenir dans `WBSFProjects` :
 
 | Règle | Détail |
 |---|---|
 | Module optionnel | Répertoire `WBSFGui/`, option CMake `WBSF_BUILD_GUI` **désactivée par défaut** |
-| Dépendances | Uniquement l'API publique (`BioSIM_API`, bibliothèques WBSF). Aucune logique métier dans l'IHM |
-| Technologie | À décider : Qt (application de bureau Windows/Linux) ou IHM web au-dessus d'un service (s'accorde avec la conteneurisation, §8) |
+| Dépendances | Uniquement l'API publique (`BioSIM_API`, bibliothèques WBSF). Aucune logique métier dans la GUI |
+| Technologie | À décider : Qt (application de bureau Windows/Linux) ou GUI web au-dessus d'un service (s'accorde avec la conteneurisation, sect. 8) |
 | CI | Job séparé, qui ne bloque pas le build principal |
 
-Option intermédiaire possible : faire consommer aux IHM MFC du dépôt source les bibliothèques de `WBSFProjects`. Coût non négligeable (types `CString`, ressources). À évaluer seulement si les deux bases de code doivent cohabiter longtemps.
+Option intermédiaire possible : faire consommer aux GUI MFC du dépôt source les bibliothèques de `WBSFProjects`. Coût non négligeable (types `CString`, ressources). À évaluer seulement si les deux bases de code doivent cohabiter longtemps.
 
 ### Phase 7 — Données d'exécution et installation
 
 | # | Tâche |
 |---|---|
-| 7.1 | Ajouter `Layers` et `Palette` à `WBSFInstall` (Git LFS conseillé pour 27 Mo de shapefiles) avec règles `install()` |
+| 7.1 | Ajouter `Layers` et `Palette` à `WBSFInstall` (Git LFS conseillé pour 27 MB de shapefiles) avec règles `install()` |
 | 7.2 | Retirer la dépendance à `zoneinfo` (tzdata système) |
 | 7.3 | Documenter dans `README.md` les données requises à l'exécution (`PROJ_LIB`, `Layers`, `Models`) |
 
 ### Phase 8 — Conteneurisation
 
-Le squelette (étape `build`, devcontainer) existe dès la tâche 0.7. Les exigences de §8.1 s'appliquent à chaque PR dès la phase 1. Cette phase finalise l'image d'exécution.
+Le squelette (étape `build`, devcontainer) existe dès la tâche 0.7. Les exigences de sect. 8.1 s'appliquent à chaque PR dès la phase 1. Cette phase finalise l'image d'exécution.
 
 | # | Tâche |
 |---|---|
@@ -694,34 +718,34 @@ Critère de fin : `docker run` sur un jeu de données de test monté en volume p
 
 | # | Tâche |
 |---|---|
-| 9.1 | Relancer `compare_trees.py` : tout fichier source non-IHM est porté, remplacé ou abandonné avec justification |
+| 9.1 | Relancer `compare_trees.py` : tout fichier source non-GUI est porté, remplacé ou abandonné avec justification |
 | 9.2 | Déclarer `WBSFProjects` dépôt de référence, et l'image Docker livrable de référence. Rediriger les nouveaux développements |
-| 9.3 | Archiver ou réduire le dépôt source aux IHM Windows |
+| 9.3 | Archiver ou réduire le dépôt source aux GUI Windows |
 
 ---
 
 ## 11. Séquencement et effort indicatif
 
-Effort en jours-personne (j-p), pour un développeur qui connaît le code. Ce sont des ordres de grandeur à réviser après la phase 0.
+Effort en jours-personne (*person-days*), pour un développeur qui connaît le code. Ce sont des ordres de grandeur à réviser après la phase 0.
 
 | Phase | Effort | Dépend de | Parallélisable |
 |---|---:|---|---|
 | 0 — Préparation (dont environnement, CI Linux et gains rapides de build) | 8–12 | — | — |
-| 1 — Resynchronisation noyau + résidus Windows + ports vcpkg (§7.1) | 12–17 | 0 | avec 2 |
+| 1 — Resynchronisation noyau + résidus Windows + ports vcpkg (sect. 7.1) | 12–17 | 0 | avec 2 |
 | 2 — Modèles | 10–15 | 0, 1 (pour `ModelBase`) | avec 1 |
-| 3 — Compléter Basic/Geomatic/ModelBase + remplacements §7.2 | 25–40 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
+| 3 — Compléter Basic/Geomatic/ModelBase + remplacements sect. 7.2 | 25–40 (+25–40 si télédétection et `RangerLib`) | 1 | partiellement avec 4.1–4.3 |
 | 4 — FileManager + Simulation | 40–60 | 3 (pour 4.5 et 4.7) | lots 4.4, 4.6, 4.7 entre eux |
 | 5 — Outils CLI (hors WeatherUpdater) | 10–15 | 3 | — |
-| 5bis — Module `WBSFWeatherUpdater` | 40–60 (cohérent avec les étapes 0–9 du plan WeatherUpdater, 39–60 j ; à réviser car ce plan ne visait pas Linux) | 3 (dépendances des tâches) | avec 4 |
+| 5bis — Module `WBSFWeatherUpdater` | 40–60 (cohérent avec les étapes 0–9 du plan WeatherUpdater, 39–60 jours ; à réviser car ce plan ne visait pas Linux) | 3 (dépendances des tâches) | avec 4 |
 | 3.6 — Temps de build (B8–B14) | 5–8 | 0.11 | avec 1, 2, 3 |
-| 6 — IHM | hors plan : reste à part (dépôt source) | — | — |
+| 6 — GUI | hors plan : reste à part (dépôt source) | — | — |
 | 7 — Données et installation | 3–5 | 2, 4.5 | — |
 | 8 — Conteneurisation | 5–8 | 0.7, 4, 7 | squelette dès la phase 0 |
 | 9 — Bascule | 3–5 | toutes | — |
-| **Total hors IHM et WeatherUpdater** | **≈ 120–185** | | |
+| **Total hors GUI et WeatherUpdater** | **≈ 120–185** | | |
 | **Total avec le module `WBSFWeatherUpdater`** | **≈ 160–245** | | |
 
-Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la phase 6 (IHM) restant à part. Les remplacements par des bibliothèques externes (§7) réduisent le volume à porter en phases 3 et 4 : ils sont comptés dans les estimations ci-dessus.
+Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la phase 6 (GUI) restant à part. Les remplacements par des bibliothèques externes (sect. 7) réduisent le volume à porter en phases 3 et 4 : ils sont comptés dans les estimations ci-dessus.
 
 ---
 
@@ -737,13 +761,13 @@ Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la 
 | Dépendances lourdes (`dlib`, `RangerLib`, `See5`) peu utilisées | Les classer « à décider » et ne les porter que sur besoin confirmé |
 | Divergence des `.mdl` (nom de DLL vs paramètres) | Tri manuel, test de chargement de chaque `.mdl` dans `BioSIM_APITest` |
 | Gros volume de données dans le dépôt | Git LFS pour `Layers` et données de test |
-| Un remplacement de bibliothèque (§7) change les résultats (ex. `ANN` → `nanoflann` change l'ordre des voisins à égalité, `Newmat` → `eigen3` change l'arrondi) | Une PR par remplacement, test de non-régression avant/après, tolérance documentée |
+| Un remplacement de bibliothèque (sect. 7) change les résultats (ex. `ANN` → `nanoflann` change l'ordre des voisins à égalité, `Newmat` → `eigen3` change l'arrondi) | Une PR par remplacement, test de non-régression avant/après, tolérance documentée |
 | Version d'une dépendance vcpkg qui bouge et casse le build | `builtin-baseline` figée dans `vcpkg.json` (déjà en place), mises à jour volontaires uniquement |
 | Licences des bibliothèques ajoutées (ex. `C5.0`/`See5` en GPL) incompatibles avec la licence MIT du projet | Vérifier la licence avant tout ajout ; préférer MIT/BSD/Apache |
 | Image Docker trop lourde (GDAL, PROJ) ou build trop long | Image multi-étapes, cache binaire vcpkg, suivi de la taille en CI |
-| Chemins ou écritures codés en dur qui cassent en conteneur (lecture seule, non root) | Exigences §8.1 vérifiées par le test de bout en bout dans l'image |
-| Le temps de build redevient trop long à mesure que le code porté s'ajoute | Durées suivies en CI (§9.3) ; toute PR qui les dégrade nettement est justifiée ou corrigée |
-| Du code d'IHM ou une dépendance à l'IHM se glisse dans le noyau | Règle « aucune dépendance à une IHM » (§2) vérifiée en revue ; `WBSF_BUILD_GUI` désactivée par défaut |
+| Chemins ou écritures codés en dur qui cassent en conteneur (lecture seule, non root) | Exigences sect. 8.1 vérifiées par le test de bout en bout dans l'image |
+| Le temps de build redevient trop long à mesure que le code porté s'ajoute | Durées suivies en CI (sect. 9.3) ; toute PR qui les dégrade nettement est justifiée ou corrigée |
+| Du code de GUI ou une dépendance à la GUI se glisse dans le noyau | Règle « aucune dépendance à une GUI » (sect. 2) vérifiée en revue ; `WBSF_BUILD_GUI` désactivée par défaut |
 
 ---
 
@@ -753,10 +777,10 @@ Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la 
 - Sorties Linux conformes aux sorties de référence Windows, à la tolérance définie près.
 - Build `vs2022` non cassé.
 - Aucune nouvelle inclusion MFC/Win32 hors bloc `#ifdef _WIN32` justifié.
-- Aucune nouvelle source tierce copiée dans le dépôt : toute dépendance passe par `vcpkg.json`. Aucun code maison ajouté là où une bibliothèque de §7 convient.
-- Pas de dégradation notable du temps de build (§9.3). Pas de nouvel en-tête lourd (Boost, GDAL) dans un en-tête public sans justification.
-- Aucune dépendance vers une IHM.
-- Compatible conteneur (§8.1) : chemins configurables, aucune écriture hors des répertoires de sortie, journaux sur `stdout`/`stderr`, code de sortie fiable.
+- Aucune nouvelle source tierce copiée dans le dépôt : toute dépendance passe par `vcpkg.json`. Aucun code maison ajouté là où une bibliothèque de sect. 7 convient.
+- Pas de dégradation notable du temps de build (sect. 9.3). Pas de nouvel en-tête lourd (Boost, GDAL) dans un en-tête public sans justification.
+- Aucune dépendance vers une GUI.
+- Compatible conteneur (sect. 8.1) : chemins configurables, aucune écriture hors des répertoires de sortie, journaux sur `stdout`/`stderr`, code de sortie fiable.
 - Fichiers touchés en UTF-8, formatés avec `.clang-format`, inclusions à la bonne casse.
 - Commit amont de référence cité dans la description de PR pour chaque fichier porté ou resynchronisé.
 - Test ajouté ou mis à jour pour toute logique portée ou corrigée.
@@ -768,15 +792,15 @@ Ordre recommandé : **0 → (1 ∥ 2) → 3 → 4 → 5 → 7 → 8 → 9**, la 
 
 Nombre de lignes (`.h` + `.cpp`) entre parenthèses.
 
-**`wbs/src/Basic` — 49 fichiers (14 500 l.)** : `CreateAnimation` (198), `DynamicRessource` (42), `ExtractLocationInfo` (49), `FileStamp` (143), `FrequencyTable` (166), `GoogleDrive` (306), `Psychrometrics_SI` (1 243), `QGISPalette` (620), `Registry` (522), `Rijndael` (1 577), `Timer` (447), `UtilZen` (196), `XMLite` (2 574), `ZIP` (712), `decode_html_entities_utf8` (429), `hxGrid` (37), `units.hpp` (1 170), `zenXml` (19), `xml/zen/*` (8 fichiers, 2 033), `xml/zenxml/*` (8 fichiers, 2 017).
+**`wbs/src/Basic` — 49 fichiers (14 500 LOC)** : `CreateAnimation` (198), `DynamicRessource` (42), `ExtractLocationInfo` (49), `FileStamp` (143), `FrequencyTable` (166), `GoogleDrive` (306), `Psychrometrics_SI` (1 243), `QGISPalette` (620), `Registry` (522), `Rijndael` (1 577), `Timer` (447), `UtilZen` (196), `XMLite` (2 574), `ZIP` (712), `decode_html_entities_utf8` (429), `hxGrid` (37), `units.hpp` (1 170), `zenXml` (19), `xml/zen/*` (8 fichiers, 2 033), `xml/zenxml/*` (8 fichiers, 2 017).
 
-**`wbs/src/Geomatic` — 45 fichiers (25 814 l.)** : `GDALBasic` (3 983), `GridInterpol` (1 383), `GridInterpolBase` (1 321), `IWD` (267), `LandsatCloudsCleaner` (193), `LandsatDataset1` (1 567), `MODISDataset` (1 520), `OGRBasic` (501), `PrePostTransfo` (329), `ProjectionTransformation` (289), `RandomForest` (405), `See5defns` (462), `See5global` (293), `See5hooks` (4 885), `ShapeFileBase` (3 109), `SpatialRegression` (952), `TPSInterpolate.hpp` (157), `ThinPlateSpline` (374), `TimeZones` (384), `UniversalKriging` (814), `Variogram` (1 705), `XValidation` (159), `srsinfo` (466), `tps.hpp` (296).
+**`wbs/src/Geomatic` — 45 fichiers (25 814 LOC)** : `GDALBasic` (3 983), `GridInterpol` (1 383), `GridInterpolBase` (1 321), `IWD` (267), `LandsatCloudsCleaner` (193), `LandsatDataset1` (1 567), `MODISDataset` (1 520), `OGRBasic` (501), `PrePostTransfo` (329), `ProjectionTransformation` (289), `RandomForest` (405), `See5defns` (462), `See5global` (293), `See5hooks` (4 885), `ShapeFileBase` (3 109), `SpatialRegression` (952), `TPSInterpolate.hpp` (157), `ThinPlateSpline` (374), `TimeZones` (384), `UniversalKriging` (814), `Variogram` (1 705), `XValidation` (159), `srsinfo` (466), `tps.hpp` (296).
 
-**`wbs/src/ModelBase` — 8 fichiers (1 403 l.)** : `GridHelp` (324), `ShapeFileHelp` (124), `SpectrumGridHelp` (375), `TempGenHelp` (580).
+**`wbs/src/ModelBase` — 8 fichiers (1 403 LOC)** : `GridHelp` (324), `ShapeFileHelp` (124), `SpectrumGridHelp` (375), `TempGenHelp` (580).
 
-**`wbs/src/FileManager` — 30 fichiers (3 015 l.)** : `BaseFile` (157), `DailyDirectoryManager` (121), `DirectoryManager` (928), `FileManager` (509), `GribDirectoryManager` (78), `HourlyDirectoryManager` (123), `InputDirectoryManager` (77), `LocationDirectoryManager` (219), `MapInputDirectoryManager` (89), `ModelDirectoryManager` (143), `ModelInputDirectoryManager` (105), `NormalDirectoryManager` (115), `ParametersVariationsDirectoryManager` (116), `ScriptDirectoryManager` (118), `WGInputDirectoryManager` (117).
+**`wbs/src/FileManager` — 30 fichiers (3 015 LOC)** : `BaseFile` (157), `DailyDirectoryManager` (121), `DirectoryManager` (928), `FileManager` (509), `GribDirectoryManager` (78), `HourlyDirectoryManager` (123), `InputDirectoryManager` (77), `LocationDirectoryManager` (219), `MapInputDirectoryManager` (89), `ModelDirectoryManager` (143), `ModelInputDirectoryManager` (105), `NormalDirectoryManager` (115), `ParametersVariationsDirectoryManager` (116), `ScriptDirectoryManager` (118), `WGInputDirectoryManager` (117).
 
-**`wbs/src/Simulation` — 53 fichiers (34 217 l.)** : `ATM` (6 020), `Analysis` (1 383), `BioSIMProject` (234), `CopyExport` (513), `DBBase` (1 381), `Dispersal` (1 053), `Executable` (1 519), `ExecutableFactory` (121), `ExecutableGroup` (154), `Export` (228), `ExportDefine.h` (72), `FunctionAnalysis` (815), `Graph` (805), `ImportData` (983), `InsectParameterization` (7 756), `LoadStaticData` (85), `Mapping` (737), `MergeExecutable` (634), `ModelExecution` (1 559), `ModelParameterization` (1 790), `MonthlyMeanGrid` (1 363), `Result` (696), `Script` (275), `SectionData` (689), `WGInputAnalysis` (1 954), `WeatherGeneration` (1 134), `WeatherUpdater` (264).
+**`wbs/src/Simulation` — 53 fichiers (34 217 LOC)** : `ATM` (6 020), `Analysis` (1 383), `BioSIMProject` (234), `CopyExport` (513), `DBBase` (1 381), `Dispersal` (1 053), `Executable` (1 519), `ExecutableFactory` (121), `ExecutableGroup` (154), `Export` (228), `ExportDefine.h` (72), `FunctionAnalysis` (815), `Graph` (805), `ImportData` (983), `InsectParameterization` (7 756), `LoadStaticData` (85), `Mapping` (737), `MergeExecutable` (634), `ModelExecution` (1 559), `ModelParameterization` (1 790), `MonthlyMeanGrid` (1 363), `Result` (696), `Script` (275), `SectionData` (689), `WGInputAnalysis` (1 954), `WeatherGeneration` (1 134), `WeatherUpdater` (264).
 
 ## Annexe B — Régénérer les mesures
 
