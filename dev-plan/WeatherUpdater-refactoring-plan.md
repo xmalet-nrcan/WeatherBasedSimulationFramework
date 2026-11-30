@@ -3,11 +3,15 @@
 > Date : 2026-11-27
 > Portée : `wbsTools/WeatherUpdater` (application MFC) et `wbsTools/WeatherUpdater/Tasks` (bibliothèque de tâches)
 
-> **Mise à jour 2026-11-30** : la cible du portage Linux est un **module à part** `WBSFWeatherUpdater` dans `WBSFProjects`, sans MFC (voir `WBSFProjects-porting-plan.md`, sect. 5.1 et phase 5bis). Les étapes de ce plan restent valables pour le refactoring interne des tâches. L'étape 2 (CMake) vise ce module plutôt que `wbsTools/WeatherUpdater`.
+> **Mise à jour 2026-11-30** : la cible du portage Linux est un **module à part** `WBSFWeatherUpdater` dans `WBSFProjects`, sans MFC (voir [`WBSFProjects-porting-plan.md`, sect. 5.1](WBSFProjects-porting-plan.md#sect-5-1) et [phase 5bis](WBSFProjects-porting-plan.md#phase-5bis)). Les étapes de ce plan restent valables pour le refactoring interne des tâches. L'étape 2 (CMake) vise ce module plutôt que `wbsTools/WeatherUpdater`.
 
 ---
 
+<a id="sect-1"></a>
+
 ## 1. État des lieux
+
+<a id="sect-1-1"></a>
 
 ### 1.1 Architecture actuelle
 
@@ -23,33 +27,39 @@
 Projets de build : `WeatherUpdater.sln`, `WeatherUpdater.vcxproj`, `WeatherUpdaterFrc.vcxproj` (variante FR), `Tasks/Tasks.vcxproj`.
 **Aucune intégration CMake** (seul `wbsTools/CMakeLists.txt` existe, avec `BioSim` commenté).
 
+<a id="sect-1-2"></a>
+
 ### 1.2 Métriques (mesurées)
 
 | Indicateur | Valeur |
 |---|---|
-| Lignes de code (`.cpp` + `.h`) | ~69 000 |
-| Fichiers de tâches | ~118 `.cpp/.h` dans `Tasks/` |
-| Fichiers `.cpp` présents mais **non compilés** dans `Tasks.vcxproj` | **26** (voir sect. 3.1) |
-| Lignes de code commenté (approx.) | ~5 300 |
+| Lignes de code (`.cpp` + `.h`) | +/-69 000 |
+| Fichiers de tâches | +/-118 `.cpp/.h` dans `Tasks/` |
+| Fichiers `.cpp` présents mais **non compilés** dans `Tasks.vcxproj` | **26** (voir [sect. 3, étape 1](#etape-1)) |
+| Lignes de code commenté (approx.) | +/-5 300 |
 | `virtual` dans les en-têtes / `override` utilisés | 1 161 / 42 |
 | Tâches enregistrées (`RegisterTask`) | 69 |
-| URL codées en dur (http/https/ftp) | ~325 |
+| URL codées en dur (http/https/ftp) | +/-325 |
 | Inclusions de `UI/Common/*` (lib MFC `wbsUI`) depuis `Tasks/` | 122 (`SYShowMessage.h` ×58, `UtilWWW.h` ×54, `UtilWin.h` ×10) — aucun appel `AfxMessageBox`/`CWnd`/`AfxGetApp` |
-| Usages de types MFC (`CString`, `CInternetSession`, `CFtpFileFind`…) dans `Tasks/` | ~537 |
-| Boucles de *retry* écrites à la main (`nbRun`, `nbTry`, `while (!msg …)`) | ~208 |
-| Appels de processus externes (`WinExecWait`, `CreateProcess`, …) | ~71 |
+| Usages de types MFC (`CString`, `CInternetSession`, `CFtpFileFind`…) dans `Tasks/` | +/-537 |
+| Boucles de *retry* écrites à la main (`nbRun`, `nbTry`, `while (!msg …)`) | +/-208 |
+| Appels de processus externes (`WinExecWait`, `CreateProcess`, …) | +/-71 |
 | `catch (...)` silencieux | 8 |
 | Plus gros fichiers | `UIManitoba.cpp` (1 740 LOC), `UIEnvCanHourly.cpp` (2 314 LOC), `QualityControl.cpp` (1 741 LOC), `UIMesoWest.cpp` (1 728 LOC), `UICMIP6.cpp` (1 592 LOC), `HRDPS.cpp` (1 575 LOC) |
+
+<a id="sect-1-3"></a>
 
 ### 1.3 Duplication observée
 
 | Groupe | Constat |
 |---|---|
-| `GCM_10km` / `HadGEM2_10km` / `MIROC_10km` / `CESM1_10km` | ~400 lignes chacun, **70–80 lignes de différence** seulement → quasi copier-coller |
-| `CompareWeather` / `CompareWeather2` | ~190 lignes de différence sur ~200 |
-| `UIGribCurrent` / `UIGribForecast` / `UIGribHistorical` | ~800 lignes chacun, structure similaire |
+| `GCM_10km` / `HadGEM2_10km` / `MIROC_10km` / `CESM1_10km` | +/-400 lignes chacun, **70–80 lignes de différence** seulement → quasi copier-coller |
+| `CompareWeather` / `CompareWeather2` | +/-190 lignes de différence sur +/-200 |
+| `UIGribCurrent` / `UIGribForecast` / `UIGribHistorical` | +/-800 lignes chacun, structure similaire |
 | `stdafx.h` racine / `Tasks/stdafx.h` | fichiers **strictement identiques** |
 | Tâches « réseau de stations » provinciales (`UIManitoba`, `UINewBrunswick`, `UIOntario`, `UIQuebec`, `UINovaScotia`, `UISaskatchewan`, …) | même squelette : liste de stations → téléchargement → parsing CSV → `CWeatherStation` |
+
+<a id="sect-1-4"></a>
 
 ### 1.4 Principales odeurs de code
 
@@ -62,8 +72,10 @@ Projets de build : `WeatherUpdater.sln`, `WeatherUpdater.vcxproj`, `WeatherUpdat
 7. **Encodage** : fichiers en Latin‑1/CP1252 (`R�mi` affiché), commentaires FR/EN mélangés.
 8. **C++ ancien** : constructeurs/opérateurs de copie manuels, `new` bruts, `typedef`, `NULL`, absence d'`override`/`final`.
 9. **Méthodes vides** retournant `ERMsg()` (ex. `CUIHRDPS::GetStationList`) au lieu d'une capacité explicite.
-10. **Classe de ligne de commande** avec ~80 lignes commentées héritées d'un autre projet (`KNNMapping`).
-11. **Réimplémentations de ce qui existe déjà dans `wbs/src`** : `Tasks/consolePipe.h` (675 LOC, inclus nulle part) vs `CCallcURL::CallApp`, parsing manuel `std::getline`/`Tokenize` (21 fichiers) vs `CSVIterator`, fonctions `UtilWin::` (MFC) ayant un équivalent `std::string` dans `Basic/UtilStd.h` (voir sect. 1.5).
+10. **Classe de ligne de commande** avec +/-80 lignes commentées héritées d'un autre projet (`KNNMapping`).
+11. **Réimplémentations de ce qui existe déjà dans `wbs/src`** : `Tasks/consolePipe.h` (675 LOC, inclus nulle part) vs `CCallcURL::CallApp`, parsing manuel `std::getline`/`Tokenize` (21 fichiers) vs `CSVIterator`, fonctions `UtilWin::` (MFC) ayant un équivalent `std::string` dans `Basic/UtilStd.h` (voir [sect. 1.5](#sect-1-5)).
+
+<a id="sect-1-5"></a>
 
 ### 1.5 Ressources réutilisables de `wbs/src`
 
@@ -78,7 +90,7 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 | Lancement de processus + capture de sortie | `CCallcURL::CallApp` / `CreateChildProcess` (Basic) ; `WBSF::WinExecWait` (`Basic/UtilStd.h` ligne 1072) | `UtilWin::WinExecWait` ×2, `consolePipe.h` mort | Supprimer `consolePipe.h` ; utiliser la version `Basic` uniquement ; y ajouter une fonction de *quoting* des arguments | 1, 3 |
 | Parsing CSV | `Basic/CSV.h` — `CSVIterator`, `CSVRow` (délimiteur, guillemets, en-tête) | 59 occ. / 28 fichiers | Remplacer le parsing manuel `getline` + `Tokenize` (63 occ. / 21 fichiers) | 6, 7 |
 | Tokenisation / chaînes | `Basic/UtilStd.h` — `Tokenize`, `TokenizeQuoted`, `TokenizeWithQuote`, `TrimConst`, `ReplaceString`, `PurgeFileName`, `UTF8_ANSI`/`ANSI_UTF8` | largement | Remplacer `UtilWin::StringTokenizerReal`, `UtilWin::ToUTF8` | 1 |
-| Utilitaires de fichiers | `Basic/UtilStd.h` — `GetPath`, `GetFileTitle`, `SetFileTitle`, `SetFileExtension`, `GetFileExtension`, `GetFilesList`, `GetDirectoriesList`, `FileExists`, `CreateMultipleDir`, `RenameFile` | partiel | Remplacer les ~60 appels `UtilWin::` équivalents (version `CString`, MFC) | 1 |
+| Utilitaires de fichiers | `Basic/UtilStd.h` — `GetPath`, `GetFileTitle`, `SetFileTitle`, `SetFileExtension`, `GetFileExtension`, `GetFilesList`, `GetDirectoriesList`, `FileExists`, `CreateMultipleDir`, `RenameFile` | partiel | Remplacer les +/-60 appels `UtilWin::` équivalents (version `CString`, MFC) | 1 |
 | JSON (API REST) | `Basic/json/json11.hpp` | 121 occ. / 9 fichiers | Standard unique pour les nouvelles sources REST (MesoWest, NEWA, Wunderground…) | 6 |
 | Compression | `Basic/ZIP.h`, `Basic/gzip.h` (`gzip::compress/decompress`) | 43 occ. / 19 fichiers | Remplacer les appels à `7z`/exécutables externes quand possible | 3, 6 |
 | Fuseaux horaires | `Geomatic/TimeZones.h` (`CTimeZones`) | 39 occ. / 19 fichiers | OK — centraliser la conversion UTC ↔ local dans la base `CStationNetworkUpdater` | 6 |
@@ -108,6 +120,8 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 
 ---
 
+<a id="sect-2"></a>
+
 ## 2. Principes directeurs
 
 - **Pas de régression fonctionnelle** : les fichiers projet `.xml` existants doivent continuer à se charger (noms de classes et d'attributs = format de persistance, **ne pas les renommer**).
@@ -118,7 +132,11 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 
 ---
 
+<a id="sect-3"></a>
+
 ## 3. Plan de travail par étapes
+
+<a id="etape-0"></a>
 
 ### Étape 0 — Préparation et filet de sécurité *(prérequis à tout le reste)*
 
@@ -137,6 +155,8 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 
 ---
 
+<a id="etape-1"></a>
+
 ### Étape 1 — Nettoyage sans risque (quick wins)
 
 **Objectif** : réduire le bruit sans changer le comportement.
@@ -144,7 +164,7 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 - [ ] **Code mort — fichiers non compilés** (26) : décider pour chacun *supprimer* ou *réintégrer* :
   `20thReanalysisProject`, `AnusplineVsBioSIM`, `CESM1_10km`, `CompareWeather`, `CompareWeather2`, `CreateNormalFromGrid`, `CreateOURANOSNormal`, `CRU31Extractor`, `DailyDBFromHourly`, `GCM_10km`, `GCM4`, `HadGEM2_10km`, `MADIS`, `MIROC_10km`, `NormalDBCreator`, `NormalDBFromNormal`, `SolutionMesonetHourly`, `Stardex`, `TYNExtractor`, `UIBC_PAWS`, `UIBCSnowPillows`, `UIClimaticChange`, `UICMIP5`, `UIMDDELCC`, `UISOPFEUHourly`, `UIUSHourly`.
   → Les déplacer d'abord dans `Tasks/legacy/` (historique Git conservé), puis supprimer après validation.
-- [ ] Supprimer le code commenté obsolète (~5 300 lignes), en priorité `WeatherUpdaterCmdLine.cpp` et les blocs `//ERMsg msg = …`.
+- [ ] Supprimer le code commenté obsolète (+/-5 300 lignes), en priorité `WeatherUpdaterCmdLine.cpp` et les blocs `//ERMsg msg = …`.
 - [ ] Vérifier l'usage de `WUCmdLineInfo.*` et supprimer si inutilisé.
 - [ ] Supprimer `Tasks/consolePipe.h` (675 LOC, inclus nulle part ; `CCallcURL::CallApp` de `Basic` couvre le besoin).
 - [ ] Remplacer les appels `UtilWin::` (MFC, `CString`) par leurs équivalents `WBSF::` de `Basic/UtilStd.h` : `SetFileExtension` (×18), `GetFileTitle` (×11), `GetFileList` → `GetFilesList` (×6), `GetPath`, `SetFileTitle`, `CreateMultipleDir`, `FileExist` → `FileExists`, `GetDirList` → `GetDirectoriesList`, `WinExecWait`, `ToUTF8` → `ANSI_UTF8`, `StringTokenizerReal` → `Tokenize`.
@@ -157,6 +177,8 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 **Critère de fin** : build vert, tests étape 0 verts, diff purement « cosmétique ».
 
 ---
+
+<a id="etape-2"></a>
 
 ### Étape 2 — Build moderne et CI
 
@@ -173,6 +195,8 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 
 ---
 
+<a id="etape-3"></a>
+
 ### Étape 3 — Sécurité et robustesse
 
 **Objectif** : corriger les risques concrets avant d'aller plus loin.
@@ -181,13 +205,15 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 - [ ] Recenser les identifiants codés en dur (ex. `CopyFTP.cpp` ligne 79 — credentials anonymes) et les URL `http://`/`ftp://` → passer en `https://` lorsque le serveur le permet.
 - [ ] Appels `WinExecWait` / lignes de commande construites par concaténation : **échapper / citer** systématiquement les chemins et paramètres utilisateurs (risque d'injection de commande).
 - [ ] Remplacer les 8 `catch (...)` silencieux par une journalisation via `ERMsg`/`CCallback`.
-- [ ] Centraliser les délais/réessais (~208 boucles manuelles, 18 `Sleep`) dans une politique de *retry* commune, en s'appuyant sur ce qui existe déjà : paramètre `maxTry` de `GetHttpConnection`/`GetFtpConnection` et `WaitServer()` (`UI/Common/UtilWWW.h`), à déplacer dans `Basic`.
+- [ ] Centraliser les délais/réessais (+/-208 boucles manuelles, 18 `Sleep`) dans une politique de *retry* commune, en s'appuyant sur ce qui existe déjà : paramètre `maxTry` de `GetHttpConnection`/`GetFtpConnection` et `WaitServer()` (`UI/Common/UtilWWW.h`), à déplacer dans `Basic`.
 - [ ] Ajouter une fonction de *quoting* des arguments dans `Basic/UtilStd` et l'utiliser pour tous les `WinExecWait` / `CCallcURL::CallApp`.
 - [ ] Vérifier l'annulation (`callback.GetUserCancel()`) dans toutes les boucles longues.
 
 **Critère de fin** : aucun secret en clair dans les projets sauvegardés ; revue sécurité OK.
 
 ---
+
+<a id="etape-4"></a>
 
 ### Étape 4 — Refonte du noyau `CTaskBase` / `CTaskFactory`
 
@@ -210,6 +236,8 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 
 ---
 
+<a id="etape-5"></a>
+
 ### Étape 5 — Découplage GUI / logique métier
 
 **Objectif** : rendre `Tasks` utilisable sans MFC (CLI, tests, futur portage Linux — voir le dossier `Ubuntu/`).
@@ -217,13 +245,15 @@ Les bibliothèques `wbs/src` sont déjà en CMake : `Basic`, `FileManager`, `Geo
 - [ ] Retirer les dépendances à `wbsUI` depuis `Tasks/` : `SYShowMessage.h` n'est utilisé que pour `SYGetMessage(CException&)` (72 appels dans les `catch` WinINet) → fournir un convertisseur dans `Basic` puis le supprimer quand WinINet aura disparu. Les messages passent exclusivement par `CCallback`/`ERMsg`.
 - [ ] Isoler les dépendances Windows (presse-papier, `UINT` d'IDs de ressources, `ShellExecute`) derrière une petite interface `IPlatform`.
 - [ ] Séparer clairement **config** (`UI*` : attributs) et **moteur** (`HRDPS`, `HRRR`, …) — généraliser le motif déjà présent `CUIHRDPS` → `CHRDPS`.
-- [ ] Introduire une **couche HTTP/FTP unique** (`IDownloader`) implémentée avec `Basic/CallcURL` (`get_URL_text`, `copy_file`, `copy_files` parallèle) et les variantes `*Curl` de `UtilWWW` (à déplacer dans `Basic`) ; injectable pour les tests (mock). Migrer source par source les ~300 appels WinINet (`GetHttpConnection`, `GetPageText`, `CopyFile`, `FindFiles`, …) et éliminer les ~537 usages de types MFC dans `Tasks/`.
+- [ ] Introduire une **couche HTTP/FTP unique** (`IDownloader`) implémentée avec `Basic/CallcURL` (`get_URL_text`, `copy_file`, `copy_files` parallèle) et les variantes `*Curl` de `UtilWWW` (à déplacer dans `Basic`) ; injectable pour les tests (mock). Migrer source par source les +/-300 appels WinINet (`GetHttpConnection`, `GetPageText`, `CopyFile`, `FindFiles`, …) et éliminer les +/-537 usages de types MFC dans `Tasks/`.
 - [ ] Externaliser les URL des sources dans une table de configuration (une par source) plutôt que des littéraux dispersés.
 - [ ] Ajouter une vraie **CLI** (`WeatherUpdaterCli`) exécutant un projet sans fenêtre, basée sur `CTasksProject::Execute`, en conservant les options de `CStdCmdLine` (`-e`, `-l`, `-Show`) attendues par `CWeatherUpdate` (BioSIM).
 
 **Critère de fin** : la bibliothèque `Tasks` compile sans `afxwin.h` dans ses en-têtes publics (hors ressources), CLI fonctionnelle.
 
 ---
+
+<a id="etape-6"></a>
 
 ### Étape 6 — Déduplication des familles de tâches
 
@@ -244,9 +274,11 @@ Briques `wbs/src` à utiliser dans ces classes de base : `CSVIterator` (parsing)
 
 ---
 
+<a id="etape-7"></a>
+
 ### Étape 7 — Découpage des fichiers géants et lisibilité
 
-**Objectif** : fonctions < ~80 lignes, fichiers < ~800 lignes.
+**Objectif** : fonctions < +/-80 lignes, fichiers < +/-800 lignes.
 
 - [ ] `UIEnvCanHourly.cpp` (2 314 LOC), `UIManitoba.cpp`, `QualityControl.cpp`, `UIMesoWest.cpp`, `UIACIS.cpp`, `UICMIP6.cpp`, `HRDPS.cpp`, `UINewBrunswick.cpp`, `TYNExtractor.cpp` : extraire parsers, listes de stations, conversions d'unités dans des fichiers dédiés (`<Source>/Parser.cpp`, `<Source>/Stations.cpp`).
 - [ ] Organiser `Tasks/` en sous-dossiers : `core/`, `updaters/hourly`, `updaters/daily`, `updaters/gribs`, `updaters/forecast`, `tools/`.
@@ -255,16 +287,20 @@ Briques `wbs/src` à utiliser dans ces classes de base : `CSVIterator` (parsing)
 
 ---
 
+<a id="etape-8"></a>
+
 ### Étape 8 — Modernisation C++ et outillage qualité
 
 - [ ] `clang-tidy` (profils `modernize-*`, `bugprone-*`, `performance-*`, `readability-*`) en CI, en mode « nouveaux avertissements interdits ».
 - [ ] `clang-format` appliqué **dossier par dossier** (une PR dédiée, sans changement fonctionnel).
-- [ ] `new` bruts (~92) → `std::make_unique` / `std::make_shared`.
+- [ ] `new` bruts (+/-92) → `std::make_unique` / `std::make_shared`.
 - [ ] `std::filesystem` à la place des utilitaires de chemins maison lorsque pertinent.
 - [ ] Revue de l'usage d'OpenMP (18 `#pragma omp`) : sécurité des accès partagés (`CCallback`, conteneurs).
 - [ ] Analyse statique MSVC (`/analyze`) ponctuelle.
 
 ---
+
+<a id="etape-9"></a>
 
 ### Étape 9 — Documentation
 
@@ -273,6 +309,8 @@ Briques `wbs/src` à utiliser dans ces classes de base : `CSVIterator` (parsing)
 - [ ] Changelog des ruptures éventuelles (noms d'API corrigés, stockage des mots de passe).
 
 ---
+
+<a id="sect-4"></a>
 
 ## 4. Séquencement et effort indicatif
 
@@ -298,6 +336,8 @@ Briques `wbs/src` à utiliser dans ces classes de base : `CSVIterator` (parsing)
 | 8 — Modernisation / outillage | continu | Faible | 🟡 Basse |
 | 9 — Documentation | 2–3 jours | Faible | 🟡 Basse |
 
+<a id="sect-5"></a>
+
 ## 5. Risques et mesures
 
 | Risque | Mesure |
@@ -309,6 +349,8 @@ Briques `wbs/src` à utiliser dans ces classes de base : `CSVIterator` (parsing)
 | Dépendances lourdes (GDAL, boost, curl) compliquant CMake | Réutiliser les variables existantes (`EXTERNAL_LIB_DIR`, `GDAL_LIB_DIRS`) du build racine |
 | Suppression de code « mort » encore utilisé ailleurs | Passage par `Tasks/legacy/` + validation de l'équipe métier avant suppression |
 | Régressions dans les traitements longs (GRIB, QC) | Comparaison de sorties sur jeux de données de référence avant/après |
+
+<a id="sect-6"></a>
 
 ## 6. Définition de « terminé » (par PR)
 
